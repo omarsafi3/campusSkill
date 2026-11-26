@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+
+/* Tokens globaux CampusSkill — palette sobre (Slate, Indigo #4F46E5, Émeraude #10B981) */
+@theme {
+  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+  --color-primary: #4F46E5;
+  --color-accent: #10B981;
+  --color-ground: #F8FAFC;
+  --color-surface: #FFFFFF;
+}
+
+:root {
+  --ground: #F8FAFC;
+  --surface: #FFFFFF;
+  --border: #E2E8F0;
+  --text: #0F172A;
+  --muted: #475569;
+  --primary: #4F46E5;
+  --accent: #10B981;
+}
+
+body {
+  font-family: 'Geist', system-ui, -apple-system, sans-serif;
+  background-color: var(--ground);
+  color: var(--text);
+}
+
+/* Chiffres tabulaires pour aligner proprement les compteurs et tableaux */
+.num {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,250 @@
+<section class="mx-auto max-w-3xl space-y-6">
+  <div class="flex items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">
+        {{ editSkillId() !== null ? 'Modifier la compétence' : 'Proposer une compétence' }}
+      </h1>
+      <p class="mt-1 text-sm text-slate-600">
+        Partagez votre savoir-faire avec les autres étudiants du campus.
+      </p>
+    </div>
+
+    <a
+      routerLink="/skills"
+      class="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+    >
+      Retour
+    </a>
+  </div>
+
+  @if (loading()) {
+    <div class="h-80 rounded-lg border border-slate-200 bg-white p-6">
+      <div class="h-5 w-1/3 rounded bg-slate-200"></div>
+      <div class="mt-6 space-y-4">
+        <div class="h-10 rounded bg-slate-100"></div>
+        <div class="h-10 rounded bg-slate-100"></div>
+        <div class="h-24 rounded bg-slate-100"></div>
+      </div>
+    </div>
+  } @else {
+    @if (error()) {
+      <div class="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
+        {{ error() }}
+      </div>
+    }
+
+    <form
+      [formGroup]="skillForm"
+      (ngSubmit)="onSubmit()"
+      class="space-y-5 rounded-lg border border-slate-200 bg-white p-6"
+    >
+      <!-- Titre -->
+      <div>
+        <label for="title" class="block text-sm font-medium text-slate-800">
+          Titre de la compétence
+        </label>
+        <input
+          id="title"
+          type="text"
+          formControlName="title"
+          placeholder="Ex. Développement Web avec Angular"
+          class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+        />
+        @if (
+          skillForm.controls.title.invalid &&
+          (skillForm.controls.title.dirty || skillForm.controls.title.touched)
+        ) {
+          <p class="mt-1 text-xs text-rose-700">
+            @if (skillForm.controls.title.hasError('required') || skillForm.controls.title.hasError('blankText')) {
+              Le titre est obligatoire.
+            } @else if (skillForm.controls.title.hasError('minlength')) {
+              Le titre doit contenir au moins 4 caractères.
+            }
+          </p>
+        }
+      </div>
+
+      <!-- Catégorie & Niveau -->
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="category" class="block text-sm font-medium text-slate-800">Catégorie</label>
+          <select
+            id="category"
+            formControlName="category"
+            class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:outline-none"
+          >
+            @for (cat of categories; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="level" class="block text-sm font-medium text-slate-800">Niveau</label>
+          <select
+            id="level"
+            formControlName="level"
+            class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:outline-none"
+          >
+            @for (lvl of levels; track lvl) {
+              <option [value]="lvl">{{ lvl }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Mentor & Email -->
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="mentorName" class="block text-sm font-medium text-slate-800">
+            Nom du mentor
+          </label>
+          <input
+            id="mentorName"
+            type="text"
+            formControlName="mentorName"
+            placeholder="Ex. Adam Ben Salem"
+            class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+          />
+          @if (
+            skillForm.controls.mentorName.invalid &&
+            (skillForm.controls.mentorName.dirty || skillForm.controls.mentorName.touched)
+          ) {
+            <p class="mt-1 text-xs text-rose-700">
+              @if (
+                skillForm.controls.mentorName.hasError('required') ||
+                skillForm.controls.mentorName.hasError('blankText')
+              ) {
+                Le nom du mentor est obligatoire.
+              } @else if (skillForm.controls.mentorName.hasError('minlength')) {
+                Minimum 2 caractères requis.
+              }
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="mentorEmail" class="block text-sm font-medium text-slate-800">
+            Email universitaire
+          </label>
+          <input
+            id="mentorEmail"
+            type="email"
+            formControlName="mentorEmail"
+            placeholder="nom@campus.univ.fr"
+            class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+          />
+          @if (
+            skillForm.controls.mentorEmail.invalid &&
+            (skillForm.controls.mentorEmail.dirty || skillForm.controls.mentorEmail.touched)
+          ) {
+            <p class="mt-1 text-xs text-rose-700">
+              @if (skillForm.controls.mentorEmail.hasError('required')) {
+                L'email du mentor est obligatoire.
+              } @else if (skillForm.controls.mentorEmail.hasError('email')) {
+                Format d'email invalide.
+              }
+            </p>
+          }
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label for="description" class="block text-sm font-medium text-slate-800">
+          Description détaillée
+        </label>
+        <textarea
+          id="description"
+          rows="4"
+          formControlName="description"
+          placeholder="Expliquez les objectifs de la séance et les prérequis éventuels..."
+          class="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+        ></textarea>
+        @if (
+          skillForm.controls.description.invalid &&
+          (skillForm.controls.description.dirty || skillForm.controls.description.touched)
+        ) {
+          <p class="mt-1 text-xs text-rose-700">
+            @if (
+              skillForm.controls.description.hasError('required') ||
+              skillForm.controls.description.hasError('blankText')
+            ) {
+              La description est obligatoire.
+            } @else if (skillForm.controls.description.hasError('minlength')) {
+              Minimum 20 caractères requis pour décrire la compétence.
+            }
+          </p>
+        }
+      </div>
+
+      <!-- Durée & Disponibilité -->
+      <div class="grid items-start gap-4 sm:grid-cols-2">
+        <div>
+          <label for="durationMinutes" class="block text-sm font-medium text-slate-800">
+            Durée d'une séance (minutes)
+          </label>
+          <input
+            id="durationMinutes"
+            type="number"
+            step="15"
+            min="15"
+            max="180"
+            formControlName="durationMinutes"
+            class="num mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:outline-none"
+          />
+          @if (
+            skillForm.controls.durationMinutes.invalid &&
+            (skillForm.controls.durationMinutes.dirty || skillForm.controls.durationMinutes.touched)
+          ) {
+            <p class="mt-1 text-xs text-rose-700">
+              @if (skillForm.controls.durationMinutes.hasError('required')) {
+                La durée est obligatoire.
+              } @else if (
+                skillForm.controls.durationMinutes.hasError('min') ||
+                skillForm.controls.durationMinutes.hasError('max')
+              ) {
+                La durée doit être comprise entre 15 et 180 minutes.
+              } @else if (skillForm.controls.durationMinutes.hasError('notMultipleOfFifteen')) {
+                La durée doit être un multiple de 15 minutes (ex. 30, 45, 60).
+              }
+            </p>
+          }
+        </div>
+
+        <div class="pt-7">
+          <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm text-slate-800">
+            <input
+              type="checkbox"
+              formControlName="available"
+              class="h-4 w-4 rounded border-slate-300 accent-[#4F46E5]"
+            />
+            <span>Disponible immédiatement pour des demandes</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+        <a
+          routerLink="/skills"
+          class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Annuler
+        </a>
+        <button
+          type="submit"
+          [disabled]="skillForm.invalid || saving()"
+          class="rounded-md bg-[#4F46E5] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+        >
+          {{
+            saving()
+              ? 'Enregistrement...'
+              : editSkillId() !== null
+                ? 'Enregistrer les modifications'
+                : 'Publier la compétence'
+          }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

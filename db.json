@@ -1,0 +1,264 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "Ahmed Ben Ali",
+      "email": "student@campus.tn",
+      "password": "123456",
+      "role": "student"
+    },
+    {
+      "id": 2,
+      "name": "Administrateur",
+      "email": "admin@campus.tn",
+      "password": "123456",
+      "role": "admin"
+    }
+  ],
+  "skills": [
+    {
+      "id": 1,
+      "userId": 1,
+      "title": "Angular & TypeScript Moderne",
+      "category": "Programmation",
+      "level": "Intermédiaire",
+      "mentorName": "Ahmed Ben Ali",
+      "mentorEmail": "student@campus.tn",
+      "description": "Maîtrisez les composants Standalone, le routing, les formulaires réactifs et les Angular Signals sur un projet concret étape par étape.",
+      "durationMinutes": 60,
+      "rating": 4.5,
+      "createdAt": "2026-10-12",
+      "available": true
+    },
+    {
+      "id": 2,
+      "userId": 1,
+      "title": "Algorithmique & Python",
+      "category": "Programmation",
+      "level": "Débutant",
+      "mentorName": "Ahmed Ben Ali",
+      "mentorEmail": "student@campus.tn",
+      "description": "Bases solides en structures de données, récursivité et résolution d'exercices types pour réussir les travaux pratiques et examens.",
+      "durationMinutes": 45,
+      "rating": 5,
+      "createdAt": "2026-10-15",
+      "available": true
+    },
+    {
+      "id": 3,
+      "userId": 3,
+      "title": "Prototypage UI/UX sur Figma",
+      "category": "Design",
+      "level": "Intermédiaire",
+      "mentorName": "Inès Mansouri",
+      "mentorEmail": "ines.mansouri@campus.univ.fr",
+      "description": "Création de maquettes claires, composants réutilisables, grilles responsives et bonnes pratiques d'accessibilité pour vos projets.",
+      "durationMinutes": 60,
+      "rating": 5,
+      "createdAt": "2026-10-18",
+      "available": true
+    },
+    {
+      "id": 4,
+      "userId": 3,
+      "title": "Anglais technique & préparation TOEIC",
+      "category": "Langues",
+      "level": "Avancé",
+      "mentorName": "Lucas Moreau",
+      "mentorEmail": "lucas.moreau@campus.univ.fr",
+      "description": "Entraînement ciblé à la compréhension orale, vocabulaire d'ingénierie informatique et méthodologie pour viser un score supérieur à 850.",
+      "durationMinutes": 45,
+      "rating": 4,
+      "createdAt": "2026-10-21",
+      "available": true
+    },
+    {
+      "id": 5,
+      "userId": 3,
+      "title": "Algèbre linéaire et probabilités",
+      "category": "Mathématiques",
+      "level": "Intermédiaire",
+      "mentorName": "Salma Haddad",
+      "mentorEmail": "salma.haddad@campus.univ.fr",
+      "description": "Révision des matrices, espaces vectoriels, valeurs propres et lois de probabilité avec exercices corrigés pas à pas.",
+      "durationMinutes": 90,
+      "rating": 0,
+      "createdAt": "2026-10-25",
+      "available": false
+    },
+    {
+      "id": 6,
+      "userId": 3,
+      "title": "Java Orienté Objet & Architecture",
+      "category": "Programmation",
+      "level": "Avancé",
+      "mentorName": "Thomas Girard",
+      "mentorEmail": "thomas.girard@campus.univ.fr",
+      "description": "Approfondissement de l'héritage, des interfaces, des collections Java et des principes SOLID sur des cas pratiques universitaires.",
+      "durationMinutes": 60,
+      "rating": 4,
+      "createdAt": "2026-11-02",
+      "available": true
+    },
+    {
+      "id": 7,
+      "userId": 3,
+      "title": "Excel avancé et tableaux croisés",
+      "category": "Bureautique",
+      "level": "Débutant",
+      "mentorName": "Nadia Khelifi",
+      "mentorEmail": "nadia.khelifi@campus.univ.fr",
+      "description": "Formules conditionnelles, RECHERCHEX, tableaux croisés dynamiques et mise en forme propre de comptes-rendus de stage.",
+      "durationMinutes": 45,
+      "rating": 5,
+      "createdAt": "2026-11-08",
+      "available": true
+    },
+    {
+      "id": 8,
+      "userId": 3,
+      "title": "Allemand conversationnel Erasmus",
+      "category": "Langues",
+      "level": "Débutant",
+      "mentorName": "Hugo Lefèvre",
+      "mentorEmail": "hugo.lefevre@campus.univ.fr",
+      "description": "Mises en situation du quotidien universitaire en Allemagne : présentations, échanges en cours et démarches sur le campus.",
+      "durationMinutes": 30,
+      "rating": 0,
+      "createdAt": "2026-11-14",
+      "available": true
+    }
+  ],
+  "sessionRequests": [
+    {
+      "id": 1,
+      "userId": 1,
+      "skillId": 3,
+      "skillTitle": "Prototypage UI/UX sur Figma",
+      "studentName": "Ahmed Ben Ali",
+      "studentEmail": "student@campus.tn",
+      "preferredDate": "2026-11-18",
+      "message": "Revoir la structuration de nos écrans et le système de grilles avant la soutenance.",
+      "status": "Terminée",
+      "createdAt": "2026-11-10"
+    },
+    {
+      "id": 2,
+      "userId": 1,
+      "skillId": 4,
+      "skillTitle": "Anglais technique & préparation TOEIC",
+      "studentName": "Ahmed Ben Ali",
+      "studentEmail": "student@campus.tn",
+      "preferredDate": "2026-12-03",
+      "message": "Préparer un entraînement ciblé sur la partie compréhension écrite technique.",
+      "status": "En attente",
+      "createdAt": "2026-11-22"
+    },
+    {
+      "id": 3,
+      "userId": 1,
+      "skillId": 6,
+      "skillTitle": "Java Orienté Objet & Architecture",
+      "studentName": "Ahmed Ben Ali",
+      "studentEmail": "student@campus.tn",
+      "preferredDate": "2026-11-29",
+      "message": "Révision des interfaces et des principes SOLID sur un mini-projet.",
+      "status": "Validée",
+      "createdAt": "2026-11-20"
+    },
+    {
+      "id": 4,
+      "userId": 3,
+      "skillId": 1,
+      "skillTitle": "Angular & TypeScript Moderne",
+      "studentName": "Mehdi Trabelsi",
+      "studentEmail": "mehdi.trabelsi@campus.univ.fr",
+      "preferredDate": "2026-11-19",
+      "message": "Je souhaite revoir l'architecture des services HTTP avec HttpClient et les Signals.",
+      "status": "Terminée",
+      "createdAt": "2026-11-11"
+    },
+    {
+      "id": 5,
+      "userId": 3,
+      "skillId": 2,
+      "skillTitle": "Algorithmique & Python",
+      "studentName": "Clara Dupont",
+      "studentEmail": "clara.dupont@campus.univ.fr",
+      "preferredDate": "2026-12-05",
+      "message": "Besoin d'aide pour comprendre la récursivité et la complexité des algorithmes de tri.",
+      "status": "En attente",
+      "createdAt": "2026-11-23"
+    },
+    {
+      "id": 6,
+      "userId": 3,
+      "skillId": 7,
+      "skillTitle": "Excel avancé et tableaux croisés",
+      "studentName": "Sofia Benzekri",
+      "studentEmail": "sofia.benzekri@campus.univ.fr",
+      "preferredDate": "2026-11-16",
+      "message": "Préparation d'un tableau de suivi de données pour mon rapport d'analyse.",
+      "status": "Refusée",
+      "createdAt": "2026-11-12"
+    }
+  ],
+  "reviews": [
+    {
+      "id": 1,
+      "skillId": 1,
+      "authorName": "Mehdi Trabelsi",
+      "rating": 5,
+      "comment": "Explications très claires sur la différence entre Observables RxJS et Signals Angular.",
+      "createdAt": "2026-11-19"
+    },
+    {
+      "id": 2,
+      "skillId": 1,
+      "authorName": "Sarah Bouzid",
+      "rating": 4,
+      "comment": "Bon rythme et exemples concrets faciles à réutiliser dans notre projet.",
+      "createdAt": "2026-11-20"
+    },
+    {
+      "id": 3,
+      "skillId": 2,
+      "authorName": "Karim Ayadi",
+      "rating": 5,
+      "comment": "J'ai enfin compris les appels récursifs grâce aux schémas de trace.",
+      "createdAt": "2026-11-14"
+    },
+    {
+      "id": 4,
+      "skillId": 3,
+      "authorName": "Manon Petit",
+      "rating": 5,
+      "comment": "Très utile pour structurer nos composants Figma avec Auto Layout.",
+      "createdAt": "2026-11-15"
+    },
+    {
+      "id": 5,
+      "skillId": 4,
+      "authorName": "Walid Kaddour",
+      "rating": 4,
+      "comment": "Conseils efficaces pour gérer le temps sur la partie Listening du TOEIC.",
+      "createdAt": "2026-11-17"
+    },
+    {
+      "id": 6,
+      "skillId": 6,
+      "authorName": "Chloé Bernard",
+      "rating": 4,
+      "comment": "Excellente revue de notre diagramme de classes Java avant le rendu.",
+      "createdAt": "2026-11-18"
+    },
+    {
+      "id": 7,
+      "skillId": 7,
+      "authorName": "Sofia Benzekri",
+      "rating": 5,
+      "comment": "Méthode simple et directe pour automatiser mes tableaux croisés.",
+      "createdAt": "2026-11-20"
+    }
+  ]
+}

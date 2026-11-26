@@ -1,0 +1,340 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{xcolor}
+
+% Palette CampusSkill : Indigo #4F46E5, Émeraude #10B981, Slate #F8FAFC / #0F172A
+\definecolor{IndigoPrimary}{HTML}{4F46E5}
+\definecolor{EmeraldAccent}{HTML}{10B981}
+\definecolor{SlateBg}{HTML}{F8FAFC}
+\definecolor{SlateInk}{HTML}{0F172A}
+\definecolor{SlateMuted}{HTML}{475569}
+\definecolor{SlateBorder}{HTML}{E2E8F0}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=SlateBg}
+\setbeamercolor{normal text}{fg=SlateInk}
+\setbeamercolor{title}{fg=SlateInk}
+\setbeamercolor{subtitle}{fg=SlateMuted}
+\setbeamercolor{frametitle}{fg=SlateInk}
+\setbeamercolor{structure}{fg=IndigoPrimary}
+\setbeamercolor{itemize item}{fg=IndigoPrimary}
+\setbeamercolor{block title}{bg=IndigoPrimary,fg=white}
+\setbeamercolor{block body}{bg=white,fg=SlateInk}
+
+\setbeamertemplate{frametitle}{
+  \vspace{0.35cm}
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=0.8cm,rightskip=0.8cm]{frametitle}
+    \usebeamerfont{frametitle}\textbf{\insertframetitle}
+  \end{beamercolorbox}
+  \vspace{0.1cm}
+  {\color{SlateBorder}\hrule height 0.6pt}
+  \vspace{0.2cm}
+}
+
+\setbeamertemplate{footline}{
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.7\paperwidth,ht=2.4ex,dp=1ex,leftskip=0.8cm]{author in head/foot}%
+      \color{SlateMuted}\scriptsize CampusSkill --- Plateforme étudiante de mentorat (Angular 22)
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.3\paperwidth,ht=2.4ex,dp=1ex,rightskip=0.8cm]{date in head/foot}%
+      \hfill\color{SlateMuted}\scriptsize \insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }\vskip3pt%
+}
+
+\title{\textbf{CampusSkill}}
+\subtitle{Plateforme universitaire d'échange de compétences et de mentorat entre étudiants}
+\author{Étudiant 1 \quad $\cdot$ \quad Étudiant 2 \quad $\cdot$ \quad Étudiant 3}
+\institute{2\textsuperscript{e} année Génie Informatique --- Projet Front-End Angular}
+\date{Novembre 2026}
+
+\begin{document}
+
+% Slide 1 : Titre
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[IndigoPrimary] (current page.north west) rectangle ([yshift=-0.22cm]current page.north east);
+  \end{tikzpicture}
+  \vfill
+  \begin{center}
+    {\color{IndigoPrimary}\small\textbf{PROJET UNIVERSITAIRE FRONT-END}}\\[0.35cm]
+    {\Huge\textbf{\color{SlateInk}CampusSkill}}\\[0.35cm]
+    {\large\color{SlateMuted}Plateforme d'échange de compétences et de mentorat entre étudiants}\\[1cm]
+    \begin{tikzpicture}
+      \draw[SlateBorder, fill=white, rounded corners=4pt] (0,0) rectangle (10.5,1.5);
+      \node[align=center, font=\small, text=SlateInk] at (5.25,0.75) {
+        \textbf{Équipe :} Étudiant 1 $\cdot$ Étudiant 2 $\cdot$ Étudiant 3\\[0.15cm]
+        \color{SlateMuted}\footnotesize 2\textsuperscript{e} année Génie Informatique $\cdot$ Angular 22 Standalone + Tailwind CSS + JSON Server
+      };
+    \end{tikzpicture}
+  \end{center}
+  \vfill
+\end{frame}
+
+% Slide 2 : Contexte & Problématique
+\begin{frame}{1. Contexte et problématique}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+    \textbf{Constat sur le campus}
+    \begin{itemize}
+      \item De nombreux étudiants maîtrisent des matières clés (Angular, Python, Figma, Anglais, Maths).
+      \item D'autres cherchent un accompagnement ponctuel avant un TP ou un examen.
+      \item Les demandes se perdent dans des messages informels sans suivi ni créneau validé.
+    \end{itemize}
+    \column{0.44\textwidth}
+    \begin{block}{Solution CampusSkill}
+      \begin{itemize}
+        \item Catalogue centralisé de compétences par catégorie et niveau.
+        \item Demande de séance datée avec contrôle anti-doublon.
+        \item Cycle de validation clair : \textit{En attente} $\rightarrow$ \textit{Validée} $\rightarrow$ \textit{Terminée}.
+        \item Évaluations vérifiées et tableau de bord en direct.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+\end{frame}
+
+% Slide 3 : Scénario fonctionnel complet
+\begin{frame}{2. Scénario fonctionnel de l'application}
+  \begin{center}
+  \begin{tikzpicture}[
+    stepbox/.style={draw=SlateBorder, fill=white, rounded corners=4pt, text width=3.6cm, minimum height=1.55cm, align=center, font=\footnotesize},
+    node distance=0.45cm
+  ]
+    \node[stepbox] (s1) {\textbf{\color{IndigoPrimary}1. Consulter}\\Tableau de bord \& catalogue filtrable};
+    \node[stepbox, right=of s1] (s2) {\textbf{\color{IndigoPrimary}2. Proposer}\\Publier ou modifier une compétence};
+    \node[stepbox, right=of s2] (s3) {\textbf{\color{IndigoPrimary}3. Demander}\\Réserver un créneau disponible};
+    \node[stepbox, below=0.6cm of s1] (s4) {\textbf{\color{EmeraldAccent}4. Valider}\\Accepter ou refuser la demande};
+    \node[stepbox, right=of s4] (s5) {\textbf{\color{EmeraldAccent}5. Clôturer}\\Marquer la séance terminée};
+    \node[stepbox, right=of s5] (s6) {\textbf{\color{EmeraldAccent}6. Évaluer}\\Publier une note et mettre à jour la moyenne};
+
+    \draw[->, thick, SlateMuted] (s1) -- (s2);
+    \draw[->, thick, SlateMuted] (s2) -- (s3);
+    \draw[->, thick, SlateMuted] (s3.south) |- ([yshift=0.3cm]s4.north) -- (s4.north);
+    \draw[->, thick, SlateMuted] (s4) -- (s5);
+    \draw[->, thick, SlateMuted] (s5) -- (s6);
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% Slide 4 : Stack technique et justifications
+\begin{frame}{3. Stack technique retenue}
+  \begin{table}
+    \centering
+    \small
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      \textbf{Brique} & \textbf{Technologie utilisée} & \textbf{Rôle clé} \\
+      \midrule
+      Framework SPA & Angular 22 (Standalone, Zoneless) & Composants modulaires sans \texttt{NgModule} \\
+      Langage & TypeScript strict & Interfaces typées et types littéraux \\
+      Design & Tailwind CSS v4 & Interface sobre, responsive et cohérente \\
+      Navigation & Angular Router (8 routes) & \texttt{RouterOutlet}, \texttt{RouterLink}, \texttt{ActivatedRoute} \\
+      Asynchronisme & \texttt{HttpClient} + RxJS & \texttt{debounceTime}, \texttt{switchMap}, \texttt{forkJoin}, \texttt{catchError} \\
+      État partagé & Angular Signals & \texttt{signal()} et \texttt{computed()} sans duplication \\
+      API locale & JSON Server 0.17.4 (\texttt{db.json}) & Persistance REST sur le port \texttt{3000} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+\end{frame}
+
+% Slide 5 : Architecture modulaire
+\begin{frame}{4. Architecture modulaire du projet}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \textbf{Organisation claire dans \texttt{src/app/}}
+    \begin{itemize}
+      \item \texttt{models/} : interfaces \texttt{Skill}, \texttt{SessionRequest}, \texttt{Review}
+      \item \texttt{services/} : 3 services HTTP + \texttt{CampusStateService}
+      \item \texttt{pipes/} : \texttt{RatingStarsPipe}, \texttt{TruncatePipe}
+      \item \texttt{directives/} : \texttt{StatusBadgeDirective}
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{Composants \& Pages}
+    \begin{itemize}
+      \item \texttt{shared/components/} : \texttt{Navbar}, \texttt{SkillCard}, \texttt{StatusBadge}, \texttt{ConfirmDialog}
+      \item \texttt{pages/} : \texttt{Dashboard}, \texttt{SkillList}, \texttt{SkillDetail}, \texttt{SkillForm}, \texttt{RequestsManager}, \texttt{ReviewSection}, \texttt{NotFound}
+      \item \texttt{app.config.ts} : \texttt{provideRouter}, \texttt{provideHttpClient}, locale \texttt{fr-FR}
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% Slide 6 : Modèle relationnel
+\begin{frame}{5. Modèle de données relationnel (\texttt{db.json})}
+  \begin{center}
+  \begin{tikzpicture}[
+    ent/.style={draw=SlateBorder, fill=white, rounded corners=4pt, text width=4.1cm, align=left, inner sep=8pt, font=\scriptsize}
+  ]
+    \node[ent, draw=IndigoPrimary, line width=0.8pt] (skill) {
+      \textbf{\color{IndigoPrimary}\small Skill (8 entrées)}\\[0.15cm]
+      \textbf{id}: number (PK)\\
+      title, category, level\\
+      mentorName, mentorEmail\\
+      durationMinutes, rating\\
+      available, createdAt
+    };
+    \node[ent, right=1.2cm of skill, yshift=1.4cm] (req) {
+      \textbf{\color{SlateInk}\small SessionRequest (6 entrées)}\\[0.15cm]
+      \textbf{id}: number (PK)\\
+      \textbf{skillId}: number (FK)\\
+      studentName, studentEmail\\
+      preferredDate, message\\
+      status (4 états)
+    };
+    \node[ent, right=1.2cm of skill, yshift=-1.45cm] (rev) {
+      \textbf{\color{SlateInk}\small Review (7 entrées)}\\[0.15cm]
+      \textbf{id}: number (PK)\\
+      \textbf{skillId}: number (FK)\\
+      authorName, rating (1--5)\\
+      comment, createdAt
+    };
+    \draw[->, thick, IndigoPrimary] (req.west) -- ++(-0.5,0) |- ([yshift=0.3cm]skill.east);
+    \draw[->, thick, EmeraldAccent] (rev.west) -- ++(-0.5,0) |- ([yshift=-0.3cm]skill.east);
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% Slide 7 : Services HTTP, RxJS et Signals
+\begin{frame}{6. Services HTTP, RxJS et Angular Signals}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{Opérations HTTP \& RxJS}
+      \begin{itemize}
+        \item CRUD complet vers \texttt{localhost:3000}.
+        \item Recherche : \texttt{debounceTime(300)} + \texttt{distinctUntilChanged()} + \texttt{switchMap()}.
+        \item Chargement parallèle du Dashboard et du détail via \texttt{forkJoin()}.
+        \item Gestion centralisée des pannes avec \texttt{catchError()}.
+      \end{itemize}
+    \end{block}
+    \column{0.48\textwidth}
+    \begin{block}{État partagé par Signals}
+      \begin{itemize}
+        \item \texttt{skills} et \texttt{requests} stockés une seule fois dans \texttt{CampusStateService}.
+        \item Compteurs dérivés par \texttt{computed()} : \texttt{pendingRequestsCount}, \texttt{availableSkillsCount}.
+        \item Mise à jour immédiate de la Navbar et du Dashboard après chaque action.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+\end{frame}
+
+% Slide 8 : Formulaires et règles métier
+\begin{frame}{7. Formulaires, validations et règles métier}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.5\textwidth}
+    \textbf{Reactive Forms (\texttt{SkillForm} \& Demande)}
+    \begin{itemize}
+      \item Validations natives : requis, \texttt{minLength}, \texttt{email}, \texttt{min/max}.
+      \item Validateurs personnalisés :
+      \begin{itemize}
+        \item \texttt{noBlankTextValidator} (pas d'espaces vides)
+        \item \texttt{multipleOfFifteenValidator} (durée 15--180 min)
+        \item \texttt{futureOrTodayDateValidator} (date valide)
+      \end{itemize}
+      \item Bouton désactivé tant que le formulaire est invalide.
+    \end{itemize}
+    \column{0.46\textwidth}
+    \textbf{Contrôles métier vérifiés}
+    \begin{itemize}
+      \item \textbf{Anti-doublon de créneau :} \texttt{checkAvailability(skillId, date)} bloque deux demandes actives le même jour.
+      \item \textbf{Avis conditionnés :} \texttt{addReview()} vérifie qu'une séance est au statut \texttt{Terminée} avant d'autoriser la publication et recalcule la moyenne.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% Slide 9 : Gestion des accès et rôles (RBAC)
+\begin{frame}{8. Gestion des accès et des rôles (RBAC)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{block}{Authentification \& Guards}
+      \begin{itemize}
+        \item Modèle \texttt{User} + \texttt{AuthService} basé sur les Signals et \texttt{localStorage} (sans mot de passe).
+        \item \texttt{authGuard} : redirige vers \texttt{/login} si non connecté.
+        \item \texttt{roleGuard(['admin'])} / \texttt{['student']} : redirige vers \texttt{/unauthorized} (403).
+        \item Contrôle d'accès vérifié dans l'UI, les Guards \textbf{et} les Services (\texttt{userId}).
+      \end{itemize}
+    \end{block}
+    \column{0.48\textwidth}
+    \begin{block}{Matrice des rôles}
+      \begin{itemize}
+        \item \textbf{Étudiant :} consulte et propose des compétences, modifie/supprime \textit{uniquement les siennes}, suit \texttt{/my-requests} et évalue après séance terminée.
+        \item \textbf{Administrateur :} gère toutes les compétences, accepte/refuse/clôture sur \texttt{/admin/requests} et modère les avis sur \texttt{/admin/reviews}.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+\end{frame}
+
+% Slide 10 : Composants imbriqués, Pipes, Directive et Bindings
+\begin{frame}{9. Composants imbriqués, Pipes, Directive et Data Binding}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \textbf{Réutilisation \& Extensions}
+    \begin{itemize}
+      \item \textbf{Imbrication :} \texttt{SkillList} $\supset$ \texttt{SkillCard} (\texttt{@Input/@Output}) ; \texttt{SkillDetail} $\supset$ \texttt{ReviewSection}.
+      \item \textbf{Pipes :} \texttt{ratingStars}, \texttt{truncate}, \texttt{date}, \texttt{uppercase}, \texttt{titlecase}, \texttt{number}.
+      \item \textbf{Directive :} \texttt{appStatusBadge} colore automatiquement les 4 statuts.
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{Les 4 types de Data Binding}
+    \begin{itemize}
+      \item \textbf{Interpolation :} \texttt{\{\{ skill.title \}\}}
+      \item \textbf{Property :} \texttt{[skill]}, \texttt{[ngClass]}, \texttt{[ngStyle]}, \texttt{[disabled]}
+      \item \textbf{Event :} \texttt{(click)}, \texttt{(ngSubmit)}, \texttt{(reviewAdded)}
+      \item \textbf{Two-Way :} \texttt{[(ngModel)]} dans \texttt{ReviewSection}
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% Slide 11 : Design Tailwind CSS & Ergonomie
+\begin{frame}{10. Design avec Tailwind CSS et ergonomie}
+  \begin{itemize}
+    \item \textbf{Palette respectée :} Indigo \texttt{\#4F46E5} (actions), Émeraude \texttt{\#10B981} (disponibilité/validation), fond Slate \texttt{\#F8FAFC}, cartes blanches à bordure \texttt{1px}.
+    \item \textbf{Lisibilité opérationnelle :} chiffres tabulaires (\texttt{tabular-nums}), contraste $\ge 4.5:1$, zéro surcharge visuelle.
+    \item \textbf{États complets :} squelettes de chargement, messages d'erreur avec bouton \textit{Réessayer}, états vides explicites, modale de confirmation et notifications toast.
+    \item \textbf{Responsive :} vérifié sur ordinateur (\texttt{1440px}), tablette (\texttt{768px}) et mobile (\texttt{390px}) avec menu pliable et vue cartes sur mobile.
+  \end{itemize}
+\end{frame}
+
+% Slide 12 : Démonstration en direct
+\begin{frame}{11. Scénario de démonstration en direct}
+  \begin{enumerate}
+    \item \textbf{Connexion Étudiant (\texttt{student@campus.tn}) :} modifier sa compétence, constater que les fiches des autres sont en lecture seule, suivre \texttt{/my-requests}.
+    \item \textbf{Demande \& Évaluation :} demander un créneau et noter une séance \textit{Terminée}.
+    \item \textbf{Test d'accès refusé :} tenter \texttt{/admin/requests} en étudiant $\rightarrow$ blocage vers \texttt{/unauthorized}.
+    \item \textbf{Connexion Admin (\texttt{admin@campus.tn}) :} accepter/clôturer une demande et modérer les avis sur \texttt{/admin/reviews}.
+  \end{enumerate}
+\end{frame}
+
+% Slide 13 : Bilan et questions
+\begin{frame}{12. Bilan et perspectives}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.55\textwidth}
+    \textbf{Acquis du projet}
+    \begin{itemize}
+      \item Application SPA complète, modulaire et maintenable sous Angular 22 Standalone.
+      \item Couverture intégrale du cahier des charges (CRUD, RxJS, Signals, Reactive Forms, Pipes, Directive, Routing).
+      \item Code commenté en français et compréhensible par les 3 membres.
+    \end{itemize}
+    \column{0.41\textwidth}
+    \begin{block}{Évolutions possibles}
+      \begin{itemize}
+        \item Authentification universitaire (JWT / SSO).
+        \item Notifications par email lors de la validation d'une séance.
+        \item Calendrier interactif des disponibilités.
+      \end{itemize}
+    \end{block}
+  \end{columns}
+  \vspace{0.6cm}
+  \begin{center}
+    {\large\textbf{\color{IndigoPrimary}Merci pour votre attention --- Place aux questions}}
+  \end{center}
+\end{frame}
+
+\end{document}

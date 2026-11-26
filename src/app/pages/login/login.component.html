@@ -1,0 +1,134 @@
+<div class="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-10">
+  <div class="w-full max-w-md space-y-6">
+    <!-- Identité CampusSkill -->
+    <div class="text-center">
+      <div class="mx-auto inline-flex items-center gap-2.5">
+        <svg
+          class="h-8 w-8 shrink-0"
+          viewBox="0 0 28 28"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <rect width="28" height="28" rx="6" fill="#4F46E5" />
+          <path
+            d="M8.5 14.5C8.5 11.46 10.96 9 14 9C15.85 9 17.48 9.91 18.48 11.3M19.5 13.5C19.5 16.54 17.04 19 14 19C12.15 19 10.52 18.09 9.52 16.7"
+            stroke="white"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <circle cx="14" cy="14" r="1.75" fill="#10B981" />
+        </svg>
+        <span class="text-lg font-semibold tracking-tight text-slate-900">CampusSkill</span>
+      </div>
+      <h1 class="mt-4 text-2xl font-semibold tracking-tight text-slate-900">
+        Connexion à la plateforme
+      </h1>
+      <p class="mt-1 text-sm text-slate-600">
+        Accédez au catalogue de mentorat selon votre profil universitaire.
+      </p>
+    </div>
+
+    <!-- Formulaire de connexion -->
+    <div class="rounded-lg border border-slate-200 bg-white p-6">
+      @if (errorMessage()) {
+        <div
+          class="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-900"
+          role="alert"
+        >
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-4">
+        <div>
+          <label for="loginEmail" class="block text-sm font-medium text-slate-800">
+            Email universitaire
+          </label>
+          <input
+            id="loginEmail"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="student@campus.tn"
+            class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+          />
+          @if (
+            loginForm.controls.email.invalid &&
+            (loginForm.controls.email.dirty || loginForm.controls.email.touched)
+          ) {
+            <p class="mt-1 text-xs text-rose-700">
+              @if (loginForm.controls.email.hasError('required')) {
+                L'adresse email est obligatoire.
+              } @else if (loginForm.controls.email.hasError('email')) {
+                Veuillez saisir une adresse email valide.
+              }
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-sm font-medium text-slate-800">
+            Mot de passe
+          </label>
+          <input
+            id="loginPassword"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="Minimum 6 caractères"
+            class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+          />
+          @if (
+            loginForm.controls.password.invalid &&
+            (loginForm.controls.password.dirty || loginForm.controls.password.touched)
+          ) {
+            <p class="mt-1 text-xs text-rose-700">
+              @if (loginForm.controls.password.hasError('required')) {
+                Le mot de passe est obligatoire.
+              } @else if (loginForm.controls.password.hasError('minlength')) {
+                Le mot de passe doit contenir au moins 6 caractères.
+              }
+            </p>
+          }
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="loginForm.invalid || submitting()"
+          class="w-full rounded-md bg-[#4F46E5] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+        >
+          {{ submitting() ? 'Connexion en cours...' : 'Se connecter' }}
+        </button>
+      </form>
+
+      <!-- Comptes de démonstration -->
+      <div class="mt-6 border-t border-slate-100 pt-5">
+        <p class="text-xs font-medium text-slate-700">Comptes de démonstration (JSON Server)</p>
+        <div class="mt-2.5 grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            (click)="fillDemoAccount('student@campus.tn', '123456')"
+            class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition-colors hover:border-slate-300 hover:bg-slate-100"
+          >
+            <span class="block font-semibold text-slate-900">Étudiant (Ahmed)</span>
+            <span class="mt-0.5 block text-slate-600">student&#64;campus.tn · 123456</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="fillDemoAccount('admin@campus.tn', '123456')"
+            class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition-colors hover:border-slate-300 hover:bg-slate-100"
+          >
+            <span class="block font-semibold text-slate-900">Administrateur</span>
+            <span class="mt-0.5 block text-slate-600">admin&#64;campus.tn · 123456</span>
+          </button>
+        </div>
+
+        <p class="mt-3 text-xs leading-relaxed text-slate-600">
+          Note académique : authentification simulée via JSON Server pour la présentation universitaire (non adaptée à la production).
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

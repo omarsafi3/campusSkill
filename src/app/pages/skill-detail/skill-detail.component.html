@@ -1,0 +1,279 @@
+@if (loading()) {
+  <div class="space-y-4">
+    <div class="h-6 w-48 rounded bg-slate-200"></div>
+    <div class="h-64 rounded-lg border border-slate-200 bg-white p-6"></div>
+  </div>
+} @else if (error()) {
+  <div class="rounded-lg border border-rose-200 bg-rose-50 p-6">
+    <h1 class="text-lg font-semibold text-rose-900">Compétence introuvable</h1>
+    <p class="mt-1 text-sm text-rose-800">{{ error() }}</p>
+    <a
+      routerLink="/skills"
+      class="mt-4 inline-flex rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+    >
+      Retour aux compétences
+    </a>
+  </div>
+} @else if (skill(); as currentSkill) {
+  <div class="space-y-6">
+    <!-- Fil d'Ariane -->
+    <nav class="flex items-center gap-2 text-sm text-slate-600" aria-label="Fil d'Ariane">
+      <a routerLink="/skills" class="hover:text-slate-900">Compétences</a>
+      <span aria-hidden="true">/</span>
+      <span class="truncate font-medium text-slate-900">{{ currentSkill.title }}</span>
+    </nav>
+
+    <div class="grid items-start gap-6 lg:grid-cols-12">
+      <!-- Colonne gauche : fiche complète + évaluations -->
+      <div class="space-y-6 lg:col-span-7">
+        <article class="rounded-lg border border-slate-200 bg-white p-6">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span class="text-xs font-medium tracking-wide text-slate-600">
+                {{ currentSkill.category | uppercase }} · {{ currentSkill.level }}
+              </span>
+              <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
+                {{ currentSkill.title }}
+              </h1>
+            </div>
+
+            <span
+              class="inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium"
+              [ngClass]="
+                currentSkill.available
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-slate-200 bg-slate-100 text-slate-700'
+              "
+            >
+              <span
+                class="h-1.5 w-1.5 rounded-full"
+                [ngClass]="currentSkill.available ? 'bg-[#10B981]' : 'bg-slate-500'"
+                aria-hidden="true"
+              ></span>
+              {{ currentSkill.available ? 'Disponible' : 'Indisponible' }}
+            </span>
+          </div>
+
+          <p class="mt-4 text-sm leading-relaxed text-slate-700">
+            {{ currentSkill.description }}
+          </p>
+
+          <!-- Caractéristiques -->
+          <dl class="mt-6 grid grid-cols-2 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-4">
+            <div>
+              <dt class="text-xs text-slate-600">Mentor</dt>
+              <dd class="mt-1 text-sm font-medium text-slate-900">
+                {{ currentSkill.mentorName | titlecase }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-600">Durée séance</dt>
+              <dd class="num mt-1 text-sm font-medium text-slate-900">
+                {{ currentSkill.durationMinutes }} min
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-600">Note moyenne</dt>
+              <dd class="num mt-1 text-sm font-medium text-slate-900">
+                @if (currentSkill.rating > 0) {
+                  {{ currentSkill.rating | number: '1.1-1' }}/5
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-slate-600">Publiée le</dt>
+              <dd class="mt-1 text-sm font-medium text-slate-900">
+                {{ currentSkill.createdAt | date: 'd MMM y' }}
+              </dd>
+            </div>
+          </dl>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <div class="text-xs text-slate-600">
+              Contact :
+              <a
+                [href]="'mailto:' + currentSkill.mentorEmail"
+                class="font-medium text-[#4F46E5] hover:underline"
+              >
+                {{ currentSkill.mentorEmail }}
+              </a>
+              <span class="mx-2 text-slate-400" aria-hidden="true">·</span>
+              <span>{{ currentSkill.rating | ratingStars }}</span>
+            </div>
+
+            @if (canManageCurrentSkill()) {
+              <div class="flex items-center gap-3">
+                <a
+                  [routerLink]="['/skills/edit', currentSkill.id]"
+                  class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Modifier
+                </a>
+                <button
+                  type="button"
+                  (click)="deleteModalOpen.set(true)"
+                  class="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
+                >
+                  Supprimer
+                </button>
+              </div>
+            }
+          </div>
+        </article>
+
+        <!-- Composant imbriqué d'évaluations -->
+        <app-review-section
+          [skillId]="currentSkill.id"
+          [reviews]="reviews()"
+          [canReview]="hasCompletedSession()"
+          [canDelete]="auth.isAdmin()"
+          [defaultAuthorName]="auth.currentUser()?.name ?? ''"
+          [submitting]="submittingReview()"
+          (reviewAdded)="onReviewAdded($event)"
+          (reviewDeleted)="onReviewDeleted($event)"
+        />
+      </div>
+
+      <!-- Colonne droite : formulaire de demande de séance -->
+      <aside class="rounded-lg border border-slate-200 bg-white p-6 lg:col-span-5">
+        <h2 class="text-base font-semibold text-slate-900">Demander une séance</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          Précisez votre date souhaitée et votre objectif d'apprentissage.
+        </p>
+
+        @if (!currentSkill.available) {
+          <div class="mt-4 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            Ce mentor est actuellement indisponible pour de nouvelles séances.
+          </div>
+        } @else {
+          @if (requestError()) {
+            <div class="mt-4 rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900">
+              {{ requestError() }}
+            </div>
+          }
+
+          <form [formGroup]="requestForm" (ngSubmit)="submitSessionRequest()" class="mt-5 space-y-4">
+            <div>
+              <label for="studentName" class="block text-sm font-medium text-slate-800">
+                Votre nom complet
+              </label>
+              <input
+                id="studentName"
+                type="text"
+                formControlName="studentName"
+                placeholder="Ex. Samira Mansour"
+                class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+              />
+              @if (
+                requestForm.controls.studentName.invalid &&
+                (requestForm.controls.studentName.dirty || requestForm.controls.studentName.touched)
+              ) {
+                <p class="mt-1 text-xs text-rose-700">
+                  @if (requestForm.controls.studentName.hasError('required')) {
+                    Votre nom est obligatoire.
+                  } @else if (requestForm.controls.studentName.hasError('minlength')) {
+                    Le nom doit contenir au moins 2 caractères.
+                  }
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="studentEmail" class="block text-sm font-medium text-slate-800">
+                Email universitaire
+              </label>
+              <input
+                id="studentEmail"
+                type="email"
+                formControlName="studentEmail"
+                placeholder="prenom.nom@campus.univ.fr"
+                class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+              />
+              @if (
+                requestForm.controls.studentEmail.invalid &&
+                (requestForm.controls.studentEmail.dirty || requestForm.controls.studentEmail.touched)
+              ) {
+                <p class="mt-1 text-xs text-rose-700">
+                  @if (requestForm.controls.studentEmail.hasError('required')) {
+                    L'email est obligatoire.
+                  } @else if (requestForm.controls.studentEmail.hasError('email')) {
+                    Veuillez saisir une adresse email valide.
+                  }
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="preferredDate" class="block text-sm font-medium text-slate-800">
+                Date souhaitée
+              </label>
+              <input
+                id="preferredDate"
+                type="date"
+                [min]="minDate"
+                formControlName="preferredDate"
+                class="mt-1.5 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:outline-none"
+              />
+              @if (
+                requestForm.controls.preferredDate.invalid &&
+                (requestForm.controls.preferredDate.dirty ||
+                  requestForm.controls.preferredDate.touched)
+              ) {
+                <p class="mt-1 text-xs text-rose-700">
+                  @if (requestForm.controls.preferredDate.hasError('required')) {
+                    La date est obligatoire.
+                  } @else if (requestForm.controls.preferredDate.hasError('pastDate')) {
+                    La date ne peut pas être dans le passé.
+                  }
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="requestMessage" class="block text-sm font-medium text-slate-800">
+                Objectif de la séance
+              </label>
+              <textarea
+                id="requestMessage"
+                rows="3"
+                formControlName="message"
+                placeholder="Décrivez les notions que vous voulez travailler..."
+                class="mt-1.5 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-[#4F46E5] focus:outline-none"
+              ></textarea>
+              @if (
+                requestForm.controls.message.invalid &&
+                (requestForm.controls.message.dirty || requestForm.controls.message.touched)
+              ) {
+                <p class="mt-1 text-xs text-rose-700">
+                  @if (requestForm.controls.message.hasError('required')) {
+                    Votre objectif est obligatoire.
+                  } @else if (requestForm.controls.message.hasError('minlength')) {
+                    Veuillez détailler votre besoin (minimum 10 caractères).
+                  }
+                </p>
+              }
+            </div>
+
+            <button
+              type="submit"
+              [disabled]="requestForm.invalid || submittingRequest()"
+              class="w-full rounded-md bg-[#4F46E5] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+            >
+              {{ submittingRequest() ? 'Vérification et envoi...' : 'Envoyer la demande' }}
+            </button>
+          </form>
+        }
+      </aside>
+    </div>
+  </div>
+
+  <app-confirm-dialog
+    [open]="deleteModalOpen()"
+    title="Supprimer cette compétence ?"
+    [message]="'Voulez-vous vraiment supprimer « ' + currentSkill.title + ' » ?'"
+    (confirmed)="confirmDeleteSkill()"
+    (cancelled)="deleteModalOpen.set(false)"
+  />
+}
