@@ -3,12 +3,12 @@ import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { StatusBadgeDirective } from '../../directives/status-badge.directive';
 import { SessionRequest } from '../../models/session-request.model';
-import { SKILL_CATEGORIES, Skill } from '../../models/skill.model';
+import { Skill } from '../../models/skill.model';
 import { CampusStateService } from '../../services/campus-state.service';
 import { SessionRequestService } from '../../services/session-request.service';
 import { SkillService } from '../../services/skill.service';
 
-// Tableau de bord étudiant : compétences du campus et demandes reçues en tant que mentor
+// Tableau de bord étudiant : indicateurs Signals, compétences récentes et demandes reçues
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -17,7 +17,7 @@ import { SkillService } from '../../services/skill.service';
 })
 export class DashboardComponent implements OnInit {
   readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly error = signal('');
 
   constructor(
     private skillService: SkillService,
@@ -25,31 +25,16 @@ export class DashboardComponent implements OnInit {
     public state: CampusStateService,
   ) {}
 
-  // 4 compétences les plus récentes
   get recentSkills(): Skill[] {
     return [...this.state.skills()]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 4);
   }
 
-  // 4 dernières demandes reçues sur les compétences du mentor connecté
   get recentReceivedRequests(): SessionRequest[] {
     return [...this.state.receivedRequests()]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 4);
-  }
-
-  get categoryBreakdown() {
-    const skills = this.state.skills();
-    const total = skills.length || 1;
-    return SKILL_CATEGORIES.map((category) => {
-      const count = skills.filter((s) => s.category === category).length;
-      return {
-        category,
-        count,
-        percent: Math.round((count / total) * 100),
-      };
-    });
   }
 
   ngOnInit(): void {
@@ -58,7 +43,7 @@ export class DashboardComponent implements OnInit {
 
   refreshDashboard(): void {
     this.loading.set(true);
-    this.error.set(null);
+    this.error.set('');
     this.loadSkills();
     this.loadSentRequests();
     this.loadReceivedRequests();

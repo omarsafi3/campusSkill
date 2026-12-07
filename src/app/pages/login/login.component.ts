@@ -1,6 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { CampusStateService } from '../../services/campus-state.service';
 
@@ -13,7 +13,7 @@ import { CampusStateService } from '../../services/campus-state.service';
 })
 export class LoginComponent implements OnInit {
   readonly submitting = signal(false);
-  readonly errorMessage = signal<string | null>(null);
+  readonly errorMessage = signal('');
 
   readonly loginForm = new FormGroup({
     email: new FormControl('', [Validators.required, Validators.email]),
@@ -24,7 +24,6 @@ export class LoginComponent implements OnInit {
     private auth: AuthService,
     private state: CampusStateService,
     private router: Router,
-    private route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
@@ -33,11 +32,9 @@ export class LoginComponent implements OnInit {
     }
   }
 
-  // Connexion en 1 clic pour les comptes étudiants de démonstration
   loginWithDemoAccount(email: string, password: string): void {
-    this.errorMessage.set(null);
+    this.errorMessage.set('');
     this.loginForm.setValue({ email, password });
-    this.loginForm.markAllAsTouched();
     this.onSubmit();
   }
 
@@ -48,7 +45,7 @@ export class LoginComponent implements OnInit {
     }
 
     this.submitting.set(true);
-    this.errorMessage.set(null);
+    this.errorMessage.set('');
     const email = this.loginForm.value.email ?? '';
     const password = this.loginForm.value.password ?? '';
 
@@ -56,12 +53,7 @@ export class LoginComponent implements OnInit {
       next: (user) => {
         this.submitting.set(false);
         this.state.notify(`Bienvenue, ${user.name}.`);
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-        const safeTarget =
-          returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('/login')
-            ? returnUrl
-            : '/dashboard';
-        this.router.navigateByUrl(safeTarget);
+        this.router.navigate(['/dashboard']);
       },
       error: (err: Error) => {
         this.submitting.set(false);

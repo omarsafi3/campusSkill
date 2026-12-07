@@ -1,26 +1,26 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { StatusBadgeDirective } from '../../directives/status-badge.directive';
 import { REQUEST_STATUSES, RequestStatus, SessionRequest } from '../../models/session-request.model';
 import { CampusStateService } from '../../services/campus-state.service';
 import { SessionRequestService } from '../../services/session-request.service';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
-// Page mentor (/received-requests) : gestion des demandes reçues sur ses propres compétences
+// Page unique des demandes : onglet Demandes reçues (Mentor) et onglet Mes demandes envoyées
 @Component({
-  selector: 'app-requests-manager',
+  selector: 'app-requests',
   standalone: true,
-  imports: [RouterLink, DatePipe, TitleCasePipe, StatusBadgeDirective, ConfirmDialogComponent],
-  templateUrl: './requests-manager.component.html',
+  imports: [FormsModule, RouterLink, DatePipe, TitleCasePipe, StatusBadgeDirective],
+  templateUrl: './requests.component.html',
 })
-export class RequestsManagerComponent implements OnInit {
+export class RequestsComponent implements OnInit {
   readonly statuses = REQUEST_STATUSES;
+  readonly activeTab = signal<'received' | 'sent'>('received');
   selectedStatus: 'ALL' | RequestStatus = 'ALL';
-  requestToDelete: SessionRequest | null = null;
 
   readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly error = signal('');
   readonly updatingId = signal<number | null>(null);
 
   constructor(
@@ -28,8 +28,14 @@ export class RequestsManagerComponent implements OnInit {
     public state: CampusStateService,
   ) {}
 
+  get currentRequests(): SessionRequest[] {
+    return this.activeTab() === 'received'
+      ? this.state.receivedRequests()
+      : this.state.sentRequests();
+  }
+
   get filteredRequests(): SessionRequest[] {
-    const sorted = [...this.state.receivedRequests()].sort((a, b) =>
+    const sorted = [...this.currentRequests].sort((a, b) =>
       b.createdAt.localeCompare(a.createdAt),
     );
     return this.selectedStatus === 'ALL'
@@ -43,10 +49,11 @@ export class RequestsManagerComponent implements OnInit {
 
   loadRequests(): void {
     this.loading.set(true);
-    this.error.set(null);
+    this.error.set('');
+
     this.requestService.getReceivedRequests().subscribe({
-      next: (requests) => {
-        this.state.setReceivedRequests(requests);
+      next: (received) => {
+        this.state.setReceivedRequests(received);
         this.loading.set(false);
       },
       error: (err: Error) => {
@@ -54,13 +61,11 @@ export class RequestsManagerComponent implements OnInit {
         this.loading.set(false);
       },
     });
-  }
 
-  countByStatus(status: 'ALL' | RequestStatus): number {
-    if (status === 'ALL') {
-      return this.state.receivedRequests().length;
-    }
-    return this.state.receivedRequests().filter((req) => req.status === status).length;
+    this.requestService.getMyRequests().subscribe({
+      next: (sent) => this.state.setSentRequests(sent),
+      error: (err: Error) => this.error.set(err.message),
+    });
   }
 
   changeStatus(req: SessionRequest, newStatus: RequestStatus): void {
@@ -78,25 +83,15 @@ export class RequestsManagerComponent implements OnInit {
     });
   }
 
-  askDelete(req: SessionRequest): void {
-    this.requestToDelete = req;
-  }
-
-  cancelDelete(): void {
-    this.requestToDelete = null;
-  }
-
-  confirmDelete(): void {
-    const target = this.requestToDelete;
-    if (!target) {
+  deleteRequest(req: SessionRequest): void {
+    if (!window.confirm(`Supprimer la demande de ${req.studentName} pour « ${req.skillTitle} » ?`)) {
       return;
     }
-    this.requestToDelete = null;
 
-    this.requestService.deleteRequest(target.id).subscribe({
+    this.requestService.deleteRequest(req.id).subscribe({
       next: () => {
-        this.state.removeReceivedRequest(target.id);
-        this.state.notify(`Demande de ${target.studentName} supprimée.`, 'info');
+        this.state.removeReceivedRequest(req.id);
+        this.state.notify(`Demande de ${req.studentName} supprimée.`, 'info');
       },
       error: (err: Error) => {
         this.state.notify(err.message, 'error');

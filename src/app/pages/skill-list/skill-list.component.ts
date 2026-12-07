@@ -6,14 +6,13 @@ import { SKILL_CATEGORIES, SKILL_LEVELS, Skill } from '../../models/skill.model'
 import { AuthService } from '../../services/auth.service';
 import { CampusStateService } from '../../services/campus-state.service';
 import { SkillService } from '../../services/skill.service';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SkillCardComponent } from '../../shared/components/skill-card/skill-card.component';
 
 // Page catalogue des compétences avec recherche RxJS et filtres [(ngModel)]
 @Component({
   selector: 'app-skill-list',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, RouterLink, SkillCardComponent, ConfirmDialogComponent],
+  imports: [FormsModule, ReactiveFormsModule, RouterLink, SkillCardComponent],
   templateUrl: './skill-list.component.html',
 })
 export class SkillListComponent implements OnInit {
@@ -23,12 +22,11 @@ export class SkillListComponent implements OnInit {
   readonly searchControl = new FormControl('');
   selectedCategory = 'ALL';
   selectedLevel = 'ALL';
-  skillToDelete: Skill | null = null;
 
   readonly activeSearchTerm = signal('');
   readonly searchResults = signal<Skill[] | null>(null);
   readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly error = signal('');
 
   constructor(
     private skillService: SkillService,
@@ -37,7 +35,6 @@ export class SkillListComponent implements OnInit {
     public state: CampusStateService,
   ) {}
 
-  // Combine la source (toutes les compétences ou résultats ?q=) avec les filtres locaux
   get filteredSkills(): Skill[] {
     const results = this.searchResults();
     const base = this.activeSearchTerm() && results !== null ? results : this.state.skills();
@@ -56,7 +53,7 @@ export class SkillListComponent implements OnInit {
 
   loadSkills(): void {
     this.loading.set(true);
-    this.error.set(null);
+    this.error.set('');
     this.skillService.getSkills().subscribe({
       next: (skills) => {
         this.state.setSkills(skills);
@@ -76,7 +73,7 @@ export class SkillListComponent implements OnInit {
         switchMap((term) => {
           const cleanTerm = (term ?? '').trim();
           this.activeSearchTerm.set(cleanTerm);
-          this.error.set(null);
+          this.error.set('');
           if (!cleanTerm) {
             this.searchResults.set(null);
             return this.skillService.getSkills().pipe(catchError(() => of([])));
@@ -107,30 +104,20 @@ export class SkillListComponent implements OnInit {
     this.router.navigate(['/skills', skillId]);
   }
 
-  askDelete(skill: Skill): void {
-    this.skillToDelete = skill;
-  }
-
-  cancelDelete(): void {
-    this.skillToDelete = null;
-  }
-
-  confirmDelete(): void {
-    const target = this.skillToDelete;
-    if (!target) {
+  deleteSkill(skill: Skill): void {
+    if (!window.confirm(`Supprimer définitivement la compétence « ${skill.title} » ?`)) {
       return;
     }
-    this.skillToDelete = null;
 
-    this.skillService.deleteSkill(target.id).subscribe({
+    this.skillService.deleteSkill(skill.id).subscribe({
       next: () => {
-        this.state.removeSkill(target.id);
+        this.state.removeSkill(skill.id);
         if (this.searchResults() !== null) {
           this.searchResults.update((list) =>
-            list ? list.filter((s) => s.id !== target.id) : null,
+            list ? list.filter((s) => s.id !== skill.id) : null,
           );
         }
-        this.state.notify(`Compétence « ${target.title} » supprimée.`);
+        this.state.notify(`Compétence « ${skill.title} » supprimée.`);
       },
       error: (err: Error) => {
         this.state.notify(err.message, 'error');

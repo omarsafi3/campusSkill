@@ -7,4 +7,8 @@ export interface User {
 }
 
 // Étudiant connecté conservé en session (sans mot de passe)
-export type SessionUser = Omit<User, 'password'>;
+export interface SessionUser {
+  id: number;
+  name: string;
+  email: string;
+}

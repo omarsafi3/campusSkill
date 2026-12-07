@@ -1,20 +1,14 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Observable, catchError, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, throwError } from 'rxjs';
 import { Review } from '../models/review.model';
-import { SessionRequest } from '../models/session-request.model';
-import { AuthService } from './auth.service';
 
 // Service HTTP responsable des évaluations étudiantes
 @Injectable({ providedIn: 'root' })
 export class ReviewService {
   private readonly apiUrl = 'http://localhost:3000/reviews';
-  private readonly requestsUrl = 'http://localhost:3000/sessionRequests';
 
-  constructor(
-    private http: HttpClient,
-    private auth: AuthService,
-  ) {}
+  constructor(private http: HttpClient) {}
 
   getReviewsBySkill(skillId: number): Observable<Review[]> {
     const params = new HttpParams().set('skillId', String(skillId));
@@ -23,34 +17,10 @@ export class ReviewService {
       .pipe(catchError((err) => this.handleError('charger les évaluations', err)));
   }
 
-  // Règle métier : l'étudiant doit avoir une séance "Terminée" sur cette compétence
   addReview(review: Omit<Review, 'id'>): Observable<Review> {
-    const user = this.auth.currentUser();
-    if (!user) {
-      return throwError(() => new Error('Accès refusé : veuillez vous connecter.'));
-    }
-
-    const params = new HttpParams()
-      .set('skillId', String(review.skillId))
-      .set('status', 'Terminée')
-      .set('userId', String(user.id));
-
-    return this.http.get<SessionRequest[]>(this.requestsUrl, { params }).pipe(
-      switchMap((completed) => {
-        if (completed.length === 0) {
-          return throwError(
-            () => new Error("Une évaluation n'est autorisée qu'après une séance terminée."),
-          );
-        }
-        return this.http.post<Review>(this.apiUrl, review);
-      }),
-      catchError((err) => {
-        if (err instanceof Error && !(err instanceof HttpErrorResponse)) {
-          return throwError(() => err);
-        }
-        return this.handleError('publier votre évaluation', err);
-      }),
-    );
+    return this.http
+      .post<Review>(this.apiUrl, review)
+      .pipe(catchError((err) => this.handleError('publier votre évaluation', err)));
   }
 
   private handleError(action: string, error: HttpErrorResponse): Observable<never> {

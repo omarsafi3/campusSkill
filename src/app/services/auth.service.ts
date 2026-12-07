@@ -2,16 +2,16 @@ import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
+import { Skill } from '../models/skill.model';
 import { SessionUser, User } from '../models/user.model';
 import { CampusStateService } from './campus-state.service';
 
-// Service d'authentification et de contrôle de propriété (étudiants pairs)
+// Service d'authentification et de contrôle de propriété
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly apiUrl = 'http://localhost:3000/users';
   private readonly storageKey = 'campusskill_user';
 
-  // Signal réactif contenant l'étudiant connecté (sans mot de passe)
   readonly currentUser = signal<SessionUser | null>(this.readStoredUser());
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
 
@@ -33,11 +33,7 @@ export class AuthService {
         if (!match) {
           throw new Error('Email ou mot de passe incorrect.');
         }
-        return {
-          id: match.id,
-          name: match.name,
-          email: match.email,
-        };
+        return { id: match.id, name: match.name, email: match.email };
       }),
       tap((sessionUser) => {
         this.currentUser.set(sessionUser);
@@ -65,23 +61,13 @@ export class AuthService {
   }
 
   // Seul l'étudiant créateur peut modifier ou supprimer sa compétence
-  canManageSkill(skill: { userId: number }): boolean {
+  canManageSkill(skill: Skill): boolean {
     const user = this.currentUser();
     return user !== null && skill.userId === user.id;
   }
 
-  // Seul le mentor propriétaire peut traiter une demande reçue
-  canManageReceivedRequest(request: { mentorId: number }): boolean {
-    const user = this.currentUser();
-    return user !== null && request.mentorId === user.id;
-  }
-
   private readStoredUser(): SessionUser | null {
-    try {
-      const raw = localStorage.getItem(this.storageKey);
-      return raw ? (JSON.parse(raw) as SessionUser) : null;
-    } catch {
-      return null;
-    }
+    const raw = localStorage.getItem(this.storageKey);
+    return raw ? (JSON.parse(raw) as SessionUser) : null;
   }
 }

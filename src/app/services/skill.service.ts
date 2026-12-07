@@ -15,9 +15,10 @@ export class SkillService {
   ) {}
 
   getSkills(): Observable<Skill[]> {
-    return this.http
-      .get<Skill[]>(this.apiUrl)
-      .pipe(catchError((err) => this.handleError('charger les compétences', err)));
+    return this.http.get<Skill[]>(this.apiUrl).pipe(
+      tap((skills) => console.log('[SkillService] Compétences chargées :', skills.length)),
+      catchError((err) => this.handleError('charger les compétences', err)),
+    );
   }
 
   getSkillById(id: number): Observable<Skill> {
@@ -39,13 +40,11 @@ export class SkillService {
   }
 
   updateSkill(id: number, skill: Partial<Skill>): Observable<Skill> {
-    return this.http.patch<Skill>(`${this.apiUrl}/${id}`, skill).pipe(
-      tap((updated) => console.log('[SkillService] Compétence mise à jour :', updated.title)),
-      catchError((err) => this.handleError('mettre à jour la compétence', err)),
-    );
+    return this.http
+      .patch<Skill>(`${this.apiUrl}/${id}`, skill)
+      .pipe(catchError((err) => this.handleError('mettre à jour la compétence', err)));
   }
 
-  // Mise à jour de la note moyenne après ajout d'un avis
   updateSkillRating(id: number, rating: number): Observable<Skill> {
     return this.http
       .patch<Skill>(`${this.apiUrl}/${id}`, { rating })
@@ -53,10 +52,9 @@ export class SkillService {
   }
 
   deleteSkill(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
-      tap(() => console.log('[SkillService] Compétence supprimée :', id)),
-      catchError((err) => this.handleError('supprimer la compétence', err)),
-    );
+    return this.http
+      .delete<void>(`${this.apiUrl}/${id}`)
+      .pipe(catchError((err) => this.handleError('supprimer la compétence', err)));
   }
 
   // Recherche plein texte via JSON Server (?q=terme)

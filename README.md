@@ -8,14 +8,14 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 ![JSON Server](https://img.shields.io/badge/JSON_Server-0.17.4-222222?style=flat-square)
-![Vitest](https://img.shields.io/badge/Vitest-10%2F10_Passing-6E9F18?style=flat-square&logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6%2F6_Passing-6E9F18?style=flat-square&logo=vitest&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-4F46E5?style=flat-square)
 
 </div>
 
 ---
 
-**CampusSkill** est une application Web SPA développée en **Angular 22 Standalone (Zoneless)** reposant sur un fonctionnement **pair-à-pair entre étudiants** : chaque étudiant peut publier ses compétences en tant que mentor, rechercher des mentors par catégorie et niveau, réserver des séances avec contrôle de disponibilité, traiter les demandes reçues sur ses propres compétences (**Valider**, **Refuser**, **Terminer**), suivre ses demandes envoyées et évaluer les séances terminées.
+**CampusSkill** est une application Web SPA développée en **Angular 22 Standalone (Zoneless)** reposant sur un fonctionnement **pair-à-pair entre étudiants** : chaque étudiant peut publier ses compétences en tant que mentor, rechercher des mentors par catégorie et niveau, réserver des séances, traiter les demandes reçues sur ses propres compétences (**Valider**, **Refuser**, **Terminer**) ou suivre ses demandes envoyées depuis une page unifiée `/requests`, et évaluer les séances terminées.
 
 ---
 
@@ -25,27 +25,26 @@
 | :---: | :---: |
 | ![Page de connexion CampusSkill](docs/screenshots/login.png) | ![Tableau de bord CampusSkill](docs/screenshots/dashboard.png) |
 
-| Catalogue des compétences | Demandes reçues (espace mentor) |
+| Catalogue des compétences | Demandes reçues & envoyées |
 | :---: | :---: |
-| ![Catalogue CampusSkill](docs/screenshots/skills.png) | ![Demandes reçues CampusSkill](docs/screenshots/requests.png) |
+| ![Catalogue CampusSkill](docs/screenshots/skills.png) | ![Gestion des demandes CampusSkill](docs/screenshots/requests.png) |
 
 ---
 
 ## Fonctionnalités et contrôle d'accès (Pair-à-Pair)
 
-Toutes les routes applicatives sont protégées par le guard fonctionnel `authGuard` ([auth.guard.ts](src/app/guards/auth.guard.ts)), complété par des contrôles de propriété dans l'interface et les services HTTP :
+Toutes les routes applicatives sont protégées par le guard fonctionnel `authGuard` ([auth.guard.ts](src/app/guards/auth.guard.ts)), complété par des contrôles de propriété dans l'interface :
 
 | Fonctionnalité / Route | Règle d'accès | Contrôle appliqué |
 | :--- | :--- | :--- |
-| Connexion (`/login`) | Publique | Formulaire réactif + JSON Server |
+| Connexion (`/login`) | Publique | Formulaire réactif + 3 boutons rapides + JSON Server |
 | Tableau de bord (`/dashboard`) | Tout étudiant connecté | `authGuard` + Signals (`skills`, `sentRequests`, `receivedRequests`) |
 | Catalogue & fiche (`/skills`, `/skills/:id`) | Tout étudiant connecté | `authGuard` + recherche RxJS (`debounceTime`) + filtres `[(ngModel)]` |
 | Proposer une compétence (`/skills/new`) | Tout étudiant connecté | `authGuard` + Reactive Form + validateurs personnalisés |
-| Modifier / Supprimer (`/skills/edit/:id`) | **Propriétaire uniquement (`skill.userId === user.id`)** | `canManageSkill()` dans [AuthService](src/app/services/auth.service.ts) + redirection `/skills` |
-| Demander une séance (`/skills/:id`) | Étudiants **autres que le mentor propriétaire** | Masqué si `isOwner`, contrôle créneau `checkAvailability()` + `switchMap` |
-| Mes demandes envoyées (`/my-requests`) | **Demandes créées par l'étudiant (`userId`)** | `authGuard` + `getMyRequests()` |
-| Demandes reçues (`/received-requests`) | **Demandes adressées au mentor (`mentorId`)** | `authGuard` + `getReceivedRequests()` (**Valider**, **Refuser**, **Terminer**, **Supprimer**) |
-| Publier un avis (`/skills/:id`) | Étudiant ayant une séance **`Terminée`** (hors mentor propriétaire) | `!isOwner && hasCompletedSession` + `ReviewService.addReview()` (`switchMap`) |
+| Modifier / Supprimer (`/skills/edit/:id`) | **Propriétaire uniquement (`skill.userId === user.id`)** | `canManageSkill()` dans [AuthService](src/app/services/auth.service.ts) + `window.confirm()` |
+| Demander une séance (`/skills/:id`) | Étudiants **autres que le mentor propriétaire** | Masqué si `isOwner`, enregistrement direct via `addRequest()` |
+| Gestion des demandes (`/requests`) | **2 onglets : Reçues (`mentorId`) / Envoyées (`userId`)** | `authGuard` + filtre statut `[(ngModel)]` (**Valider**, **Refuser**, **Terminer**, **Supprimer**) |
+| Publier un avis (`/skills/:id`) | Étudiant ayant une séance **`Terminée`** (hors mentor propriétaire) | `!isOwner && hasCompletedSession` dans [SkillDetailComponent](src/app/pages/skill-detail/skill-detail.component.ts) |
 
 ---
 
@@ -53,18 +52,17 @@ Toutes les routes applicatives sont protégées par le guard fonctionnel `authGu
 
 - **Angular 22 Standalone & Zoneless** : `bootstrapApplication()` dans [main.ts](src/main.ts), providers fonctionnels (`provideRouter`, `provideHttpClient`, locale `fr-FR`) dans [app.config.ts](src/app/app.config.ts), zéro `NgModule`.
 - **Injection de dépendances classique** : `constructor(...)` dans tous les composants et services (`@Injectable({ providedIn: 'root' })`) ; `inject()` est utilisé uniquement dans le guard fonctionnel [authGuard](src/app/guards/auth.guard.ts).
-- **Angular Signals** : état partagé centralisé dans [CampusStateService](src/app/services/campus-state.service.ts) et [AuthService](src/app/services/auth.service.ts) avec `signal()`, `computed()`, `set()`, `update()` et `effect()`, plus Signals locaux dans les composants pour les retours HTTP asynchrones (mode Zoneless).
+- **Angular Signals** : état partagé centralisé dans [CampusStateService](src/app/services/campus-state.service.ts) et [AuthService](src/app/services/auth.service.ts) avec `signal()`, `computed()`, `set()`, `update()` et `effect()`, plus Signals locaux dans les composants pour les états HTTP asynchrones (mode Zoneless).
 - **RxJS simple** :
   - Recherche temps réel dans [SkillListComponent](src/app/pages/skill-list/skill-list.component.ts) (`valueChanges`, `debounceTime(300)`, `switchMap()`, `catchError(() => of([]))`).
-  - Chaînage `checkAvailability()` $\rightarrow$ `addRequest()` via `switchMap()` dans [SkillDetailComponent](src/app/pages/skill-detail/skill-detail.component.ts).
-  - Opérateurs `pipe()`, `tap()`, `map()`, `switchMap()` et `catchError()` dans les services HTTP.
+  - Opérateurs `pipe()`, `tap()`, `map()` et `catchError()` dans les services HTTP.
 - **Formulaires & Validations** :
   - **Reactive Forms** (`FormGroup`, `FormControl`, `Validators`) + validateurs personnalisés (`noBlankTextValidator`, `multipleOfFifteenValidator`, `futureOrTodayDateValidator`).
-  - **Template-Driven Forms** (`FormsModule`, `[(ngModel)]`) dans [ReviewSectionComponent](src/app/shared/components/review-section/review-section.component.ts) et les filtres de [SkillListComponent](src/app/pages/skill-list/skill-list.component.ts).
-- **Composants imbriqués** : `@Input()` et `@Output() ... = new EventEmitter()` dans [SkillCardComponent](src/app/shared/components/skill-card/skill-card.component.ts), [ReviewSectionComponent](src/app/shared/components/review-section/review-section.component.ts) et [ConfirmDialogComponent](src/app/shared/components/confirm-dialog/confirm-dialog.component.ts).
+  - **Template-Driven Forms** (`FormsModule`, `[(ngModel)]`) dans [ReviewSectionComponent](src/app/shared/components/review-section/review-section.component.ts), les filtres de [SkillListComponent](src/app/pages/skill-list/skill-list.component.ts) et le filtre par statut de [RequestsComponent](src/app/pages/requests/requests.component.ts).
+- **Composants imbriqués** : `@Input()` et `@Output() ... = new EventEmitter()` dans [SkillCardComponent](src/app/shared/components/skill-card/skill-card.component.ts) et [ReviewSectionComponent](src/app/shared/components/review-section/review-section.component.ts).
 - **Control Flow moderne** : `@if` / `@else` et `@for (...; track ...)`.
 - **Pipes & Directive** : [RatingStarsPipe](src/app/pipes/rating-stars.pipe.ts) (`★★★★☆ (4/5)`), [TruncatePipe](src/app/pipes/truncate.pipe.ts), pipes natifs (`DatePipe`, `UpperCasePipe`, `TitleCasePipe`, `DecimalPipe`) et directive [StatusBadgeDirective](src/app/directives/status-badge.directive.ts) (`[appStatusBadge]`) appliquée directement dans les templates.
-- **Design** : Tailwind CSS v4 (Indigo `#4F46E5`, Émeraude `#10B981`, Slate `#F8FAFC`), typographie `Geist` avec `tabular-nums`, responsive desktop/tablette/mobile.
+- **Design** : Tailwind CSS v4 (Indigo `#4F46E5`, Émeraude `#10B981`, Slate `#F8FAFC`), typographie `Geist` avec `tabular-nums`, tableau responsive (`overflow-x-auto`) et barre de navigation `flex-wrap`.
 
 ---
 
@@ -88,8 +86,8 @@ campusSkill/
     ├── services/                        # auth.service.ts, skill.service.ts, session-request.service.ts, review.service.ts, campus-state.service.ts
     ├── pipes/                           # rating-stars.pipe.ts, truncate.pipe.ts
     ├── directives/                      # status-badge.directive.ts
-    ├── shared/components/               # navbar/, skill-card/, review-section/, confirm-dialog/
-    └── pages/                           # login/, dashboard/, skill-list/, skill-detail/, skill-form/, my-requests/, requests-manager/, not-found/
+    ├── shared/components/               # navbar/, skill-card/, review-section/
+    └── pages/                           # login/, dashboard/, skill-list/, skill-detail/, skill-form/, requests/, not-found/
 ```
 
 ---
@@ -136,8 +134,8 @@ Ouvrir ensuite **`http://localhost:4200`** dans le navigateur.
 # Compilation de production
 npm run build
 
-# Exécution des tests unitaires (Vitest — 10 tests : Pipes, Signals, Validateurs, authGuard & règles pair-à-pair)
-npm test -- --watch=false
+# Exécution des tests unitaires (Vitest — 6 tests : App, Pipes, Signals & Validateurs)
+npx ng test --watch=false
 ```
 
 ---

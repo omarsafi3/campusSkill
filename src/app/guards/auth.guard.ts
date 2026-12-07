@@ -2,16 +2,9 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
-// Guard fonctionnel : bloque l'accès aux pages protégées si l'utilisateur n'est pas connecté
-export const authGuard: CanActivateFn = (_route, state) => {
+// Guard fonctionnel : redirige vers /login si l'utilisateur n'est pas connecté
+export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
-
-  if (auth.isAuthenticated()) {
-    return true;
-  }
-
-  return router.createUrlTree(['/login'], {
-    queryParams: { returnUrl: state.url },
-  });
+  return auth.isAuthenticated() ? true : router.createUrlTree(['/login']);
 };

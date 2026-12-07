@@ -9,7 +9,6 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { switchMap, throwError } from 'rxjs';
 import { Review } from '../../models/review.model';
 import { SessionRequest } from '../../models/session-request.model';
 import { Skill } from '../../models/skill.model';
@@ -19,7 +18,6 @@ import { CampusStateService } from '../../services/campus-state.service';
 import { ReviewService } from '../../services/review.service';
 import { SessionRequestService } from '../../services/session-request.service';
 import { SkillService } from '../../services/skill.service';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
   NewReviewPayload,
   ReviewSectionComponent,
@@ -49,7 +47,6 @@ export function futureOrTodayDateValidator(control: AbstractControl): Validation
     UpperCasePipe,
     RatingStarsPipe,
     ReviewSectionComponent,
-    ConfirmDialogComponent,
   ],
   templateUrl: './skill-detail.component.html',
 })
@@ -58,12 +55,11 @@ export class SkillDetailComponent implements OnInit {
   readonly reviews = signal<Review[]>([]);
   readonly skillRequests = signal<SessionRequest[]>([]);
   readonly loading = signal(true);
-  readonly error = signal<string | null>(null);
+  readonly error = signal('');
 
   readonly submittingRequest = signal(false);
-  readonly requestError = signal<string | null>(null);
+  readonly requestError = signal('');
   readonly submittingReview = signal(false);
-  deleteModalOpen = false;
 
   readonly minDate = new Date().toISOString().slice(0, 10);
 
@@ -90,7 +86,6 @@ export class SkillDetailComponent implements OnInit {
     return this.skillRequests().some((req) => req.status === 'Terminée');
   }
 
-  // Seul le propriétaire peut modifier/supprimer cette compétence
   get canManageCurrentSkill(): boolean {
     const current = this.skill();
     return current ? this.auth.canManageSkill(current) : false;
@@ -112,7 +107,7 @@ export class SkillDetailComponent implements OnInit {
     this.route.params.subscribe((params) => {
       const id = Number(params['id']);
       this.loading.set(true);
-      this.error.set(null);
+      this.error.set('');
       this.loadSkill(id);
       this.loadReviews(id);
       this.loadRequests(id);
@@ -158,64 +153,44 @@ export class SkillDetailComponent implements OnInit {
     }
 
     this.submittingRequest.set(true);
-    this.requestError.set(null);
-    const studentName = this.requestForm.value.studentName ?? '';
-    const studentEmail = this.requestForm.value.studentEmail ?? '';
-    const preferredDate = this.requestForm.value.preferredDate ?? '';
-    const message = this.requestForm.value.message ?? '';
+    this.requestError.set('');
 
     const newRequest: Omit<SessionRequest, 'id'> = {
       userId: user.id,
       mentorId: currentSkill.userId,
       skillId: currentSkill.id,
       skillTitle: currentSkill.title,
-      studentName: studentName.trim(),
-      studentEmail: studentEmail.trim(),
-      preferredDate,
-      message: message.trim(),
+      studentName: (this.requestForm.value.studentName ?? '').trim(),
+      studentEmail: (this.requestForm.value.studentEmail ?? '').trim(),
+      preferredDate: this.requestForm.value.preferredDate ?? '',
+      message: (this.requestForm.value.message ?? '').trim(),
       status: 'En attente',
       createdAt: new Date().toISOString().slice(0, 10),
     };
 
-    // Vérifie le créneau puis crée la demande en chaîne avec switchMap
-    this.requestService
-      .checkAvailability(currentSkill.id, preferredDate)
-      .pipe(
-        switchMap((isAvailable) => {
-          if (!isAvailable) {
-            return throwError(
-              () =>
-                new Error(
-                  'Une demande est déjà enregistrée pour cette compétence à cette date. Choisissez un autre créneau.',
-                ),
-            );
-          }
-          return this.requestService.addRequest(newRequest);
-        }),
-      )
-      .subscribe({
-        next: (created) => {
-          this.skillRequests.update((list) => [...list, created]);
-          this.state.addSentRequest(created);
-          this.submittingRequest.set(false);
-          this.requestForm.reset({
-            studentName: user.name,
-            studentEmail: user.email,
-            preferredDate: '',
-            message: '',
-          });
-          this.state.notify('Demande de séance envoyée avec succès.');
-        },
-        error: (err: Error) => {
-          this.submittingRequest.set(false);
-          this.requestError.set(err.message);
-        },
-      });
+    this.requestService.addRequest(newRequest).subscribe({
+      next: (created) => {
+        this.skillRequests.update((list) => [...list, created]);
+        this.state.addSentRequest(created);
+        this.submittingRequest.set(false);
+        this.requestForm.reset({
+          studentName: user.name,
+          studentEmail: user.email,
+          preferredDate: '',
+          message: '',
+        });
+        this.state.notify('Demande de séance envoyée avec succès.');
+      },
+      error: (err: Error) => {
+        this.submittingRequest.set(false);
+        this.requestError.set(err.message);
+      },
+    });
   }
 
   onReviewAdded(payload: NewReviewPayload): void {
     const currentSkill = this.skill();
-    if (!currentSkill) {
+    if (!currentSkill || !this.hasCompletedSession) {
       return;
     }
     this.submittingReview.set(true);
@@ -257,12 +232,11 @@ export class SkillDetailComponent implements OnInit {
     });
   }
 
-  confirmDeleteSkill(): void {
+  deleteSkill(): void {
     const currentSkill = this.skill();
-    if (!currentSkill) {
+    if (!currentSkill || !window.confirm(`Supprimer la compétence « ${currentSkill.title} » ?`)) {
       return;
     }
-    this.deleteModalOpen = false;
 
     this.skillService.deleteSkill(currentSkill.id).subscribe({
       next: () => {
