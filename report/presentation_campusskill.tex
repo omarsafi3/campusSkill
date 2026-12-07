@@ -43,7 +43,7 @@
   \leavevmode%
   \hbox{%
     \begin{beamercolorbox}[wd=.7\paperwidth,ht=2.4ex,dp=1ex,leftskip=0.8cm]{author in head/foot}%
-      \color{SlateMuted}\scriptsize CampusSkill --- Plateforme étudiante de mentorat (Angular 22)
+      \color{SlateMuted}\scriptsize CampusSkill --- Plateforme étudiante de mentorat pair-à-pair (Angular 22)
     \end{beamercolorbox}%
     \begin{beamercolorbox}[wd=.3\paperwidth,ht=2.4ex,dp=1ex,rightskip=0.8cm]{date in head/foot}%
       \hfill\color{SlateMuted}\scriptsize \insertframenumber{} / \inserttotalframenumber
@@ -52,10 +52,10 @@
 }
 
 \title{\textbf{CampusSkill}}
-\subtitle{Plateforme universitaire d'échange de compétences et de mentorat entre étudiants}
+\subtitle{Plateforme universitaire pair-à-pair d'échange de compétences et de mentorat entre étudiants}
 \author{Étudiant 1 \quad $\cdot$ \quad Étudiant 2 \quad $\cdot$ \quad Étudiant 3}
 \institute{2\textsuperscript{e} année Génie Informatique --- Projet Front-End Angular}
-\date{Novembre 2026}
+\date{Décembre 2026}
 
 \begin{document}
 
@@ -68,7 +68,7 @@
   \begin{center}
     {\color{IndigoPrimary}\small\textbf{PROJET UNIVERSITAIRE FRONT-END}}\\[0.35cm]
     {\Huge\textbf{\color{SlateInk}CampusSkill}}\\[0.35cm]
-    {\large\color{SlateMuted}Plateforme d'échange de compétences et de mentorat entre étudiants}\\[1cm]
+    {\large\color{SlateMuted}Plateforme pair-à-pair d'échange de compétences et de mentorat entre étudiants}\\[1cm]
     \begin{tikzpicture}
       \draw[SlateBorder, fill=white, rounded corners=4pt] (0,0) rectangle (10.5,1.5);
       \node[align=center, font=\small, text=SlateInk] at (5.25,0.75) {
@@ -91,30 +91,30 @@
       \item Les demandes se perdent dans des messages informels sans suivi ni créneau validé.
     \end{itemize}
     \column{0.44\textwidth}
-    \begin{block}{Solution CampusSkill}
+    \begin{block}{Solution CampusSkill (Pair-à-Pair)}
       \begin{itemize}
         \item Catalogue centralisé de compétences par catégorie et niveau.
+        \item Chaque étudiant peut être \textbf{mentor} et \textbf{apprenant}.
         \item Demande de séance datée avec contrôle anti-doublon.
-        \item Cycle de validation clair : \textit{En attente} $\rightarrow$ \textit{Validée} $\rightarrow$ \textit{Terminée}.
-        \item Évaluations vérifiées et tableau de bord en direct.
+        \item Cycle de validation par le mentor : \textit{En attente} $\rightarrow$ \textit{Validée} $\rightarrow$ \textit{Terminée}.
       \end{itemize}
     \end{block}
   \end{columns}
 \end{frame}
 
 % Slide 3 : Scénario fonctionnel complet
-\begin{frame}{2. Scénario fonctionnel de l'application}
+\begin{frame}{2. Scénario fonctionnel pair-à-pair}
   \begin{center}
   \begin{tikzpicture}[
     stepbox/.style={draw=SlateBorder, fill=white, rounded corners=4pt, text width=3.6cm, minimum height=1.55cm, align=center, font=\footnotesize},
     node distance=0.45cm
   ]
     \node[stepbox] (s1) {\textbf{\color{IndigoPrimary}1. Consulter}\\Tableau de bord \& catalogue filtrable};
-    \node[stepbox, right=of s1] (s2) {\textbf{\color{IndigoPrimary}2. Proposer}\\Publier ou modifier une compétence};
-    \node[stepbox, right=of s2] (s3) {\textbf{\color{IndigoPrimary}3. Demander}\\Réserver un créneau disponible};
-    \node[stepbox, below=0.6cm of s1] (s4) {\textbf{\color{EmeraldAccent}4. Valider}\\Accepter ou refuser la demande};
-    \node[stepbox, right=of s4] (s5) {\textbf{\color{EmeraldAccent}5. Clôturer}\\Marquer la séance terminée};
-    \node[stepbox, right=of s5] (s6) {\textbf{\color{EmeraldAccent}6. Évaluer}\\Publier une note et mettre à jour la moyenne};
+    \node[stepbox, right=of s1] (s2) {\textbf{\color{IndigoPrimary}2. Proposer}\\Publier une fiche en tant que mentor};
+    \node[stepbox, right=of s2] (s3) {\textbf{\color{IndigoPrimary}3. Demander}\\Réserver un créneau chez un autre pair};
+    \node[stepbox, below=0.6cm of s1] (s4) {\textbf{\color{EmeraldAccent}4. Valider}\\Le mentor valide ou refuse (\texttt{/received-requests})};
+    \node[stepbox, right=of s4] (s5) {\textbf{\color{EmeraldAccent}5. Terminer}\\Le mentor clôture la séance réalisée};
+    \node[stepbox, right=of s5] (s6) {\textbf{\color{EmeraldAccent}6. Évaluer}\\L'étudiant note et met à jour la moyenne};
 
     \draw[->, thick, SlateMuted] (s1) -- (s2);
     \draw[->, thick, SlateMuted] (s2) -- (s3);
@@ -135,11 +135,11 @@
       \textbf{Brique} & \textbf{Technologie utilisée} & \textbf{Rôle clé} \\
       \midrule
       Framework SPA & Angular 22 (Standalone, Zoneless) & Composants modulaires sans \texttt{NgModule} \\
-      Langage & TypeScript strict & Interfaces typées et types littéraux \\
+      Injection DI & Constructeur (\texttt{constructor}) & Injection simple dans composants et services \\
       Design & Tailwind CSS v4 & Interface sobre, responsive et cohérente \\
-      Navigation & Angular Router (8 routes) & \texttt{RouterOutlet}, \texttt{RouterLink}, \texttt{ActivatedRoute} \\
-      Asynchronisme & \texttt{HttpClient} + RxJS & \texttt{debounceTime}, \texttt{switchMap}, \texttt{forkJoin}, \texttt{catchError} \\
-      État partagé & Angular Signals & \texttt{signal()} et \texttt{computed()} sans duplication \\
+      Navigation & Angular Router (8 routes) & \texttt{RouterOutlet}, \texttt{RouterLink}, \texttt{authGuard} \\
+      Asynchronisme & \texttt{HttpClient} + RxJS & \texttt{debounceTime}, \texttt{switchMap}, \texttt{tap}, \texttt{catchError} \\
+      État partagé & Angular Signals & \texttt{signal()}, \texttt{computed()}, \texttt{effect()} \\
       API locale & JSON Server 0.17.4 (\texttt{db.json}) & Persistance REST sur le port \texttt{3000} \\
       \bottomrule
     \end{tabular}
@@ -152,16 +152,16 @@
     \column{0.48\textwidth}
     \textbf{Organisation claire dans \texttt{src/app/}}
     \begin{itemize}
-      \item \texttt{models/} : interfaces \texttt{Skill}, \texttt{SessionRequest}, \texttt{Review}
-      \item \texttt{services/} : 3 services HTTP + \texttt{CampusStateService}
-      \item \texttt{pipes/} : \texttt{RatingStarsPipe}, \texttt{TruncatePipe}
-      \item \texttt{directives/} : \texttt{StatusBadgeDirective}
+      \item \texttt{models/} : \texttt{User}, \texttt{Skill}, \texttt{SessionRequest}, \texttt{Review}
+      \item \texttt{guards/} : \texttt{authGuard} (protection des routes)
+      \item \texttt{services/} : \texttt{AuthService}, \texttt{SkillService}, \texttt{SessionRequestService}, \texttt{ReviewService}, \texttt{CampusStateService}
+      \item \texttt{pipes/} \& \texttt{directives/} : \texttt{RatingStarsPipe}, \texttt{TruncatePipe}, \texttt{StatusBadgeDirective}
     \end{itemize}
     \column{0.48\textwidth}
     \textbf{Composants \& Pages}
     \begin{itemize}
-      \item \texttt{shared/components/} : \texttt{Navbar}, \texttt{SkillCard}, \texttt{StatusBadge}, \texttt{ConfirmDialog}
-      \item \texttt{pages/} : \texttt{Dashboard}, \texttt{SkillList}, \texttt{SkillDetail}, \texttt{SkillForm}, \texttt{RequestsManager}, \texttt{ReviewSection}, \texttt{NotFound}
+      \item \texttt{shared/components/} : \texttt{Navbar}, \texttt{SkillCard}, \texttt{ReviewSection}, \texttt{ConfirmDialog}
+      \item \texttt{pages/} : \texttt{Login}, \texttt{Dashboard}, \texttt{SkillList}, \texttt{SkillDetail}, \texttt{SkillForm}, \texttt{MyRequests}, \texttt{RequestsManager}, \texttt{NotFound}
       \item \texttt{app.config.ts} : \texttt{provideRouter}, \texttt{provideHttpClient}, locale \texttt{fr-FR}
     \end{itemize}
   \end{columns}
@@ -171,33 +171,38 @@
 \begin{frame}{5. Modèle de données relationnel (\texttt{db.json})}
   \begin{center}
   \begin{tikzpicture}[
-    ent/.style={draw=SlateBorder, fill=white, rounded corners=4pt, text width=4.1cm, align=left, inner sep=8pt, font=\scriptsize}
+    ent/.style={draw=SlateBorder, fill=white, rounded corners=4pt, text width=4.3cm, align=left, inner sep=7pt, font=\scriptsize}
   ]
-    \node[ent, draw=IndigoPrimary, line width=0.8pt] (skill) {
-      \textbf{\color{IndigoPrimary}\small Skill (8 entrées)}\\[0.15cm]
+    \node[ent, draw=IndigoPrimary, line width=0.8pt] (user) {
+      \textbf{\color{IndigoPrimary}\small User (3 étudiants)}\\[0.12cm]
       \textbf{id}: number (PK)\\
+      name, email, password
+    };
+    \node[ent, below=0.75cm of user, draw=IndigoPrimary, line width=0.8pt] (skill) {
+      \textbf{\color{IndigoPrimary}\small Skill (8 entrées)}\\[0.12cm]
+      \textbf{id}: number (PK), \textbf{userId}: FK\\
       title, category, level\\
       mentorName, mentorEmail\\
-      durationMinutes, rating\\
-      available, createdAt
+      durationMinutes, rating, available
     };
-    \node[ent, right=1.2cm of skill, yshift=1.4cm] (req) {
-      \textbf{\color{SlateInk}\small SessionRequest (6 entrées)}\\[0.15cm]
+    \node[ent, right=1.3cm of user, yshift=-0.2cm] (req) {
+      \textbf{\color{SlateInk}\small SessionRequest (6 entrées)}\\[0.12cm]
       \textbf{id}: number (PK)\\
-      \textbf{skillId}: number (FK)\\
-      studentName, studentEmail\\
-      preferredDate, message\\
-      status (4 états)
+      \textbf{userId}: FK (demandeur)\\
+      \textbf{mentorId}: FK (mentor)\\
+      \textbf{skillId}: FK, preferredDate\\
+      message, status (4 états)
     };
-    \node[ent, right=1.2cm of skill, yshift=-1.45cm] (rev) {
-      \textbf{\color{SlateInk}\small Review (7 entrées)}\\[0.15cm]
+    \node[ent, below=0.6cm of req] (rev) {
+      \textbf{\color{SlateInk}\small Review (7 entrées)}\\[0.12cm]
       \textbf{id}: number (PK)\\
       \textbf{skillId}: number (FK)\\
       authorName, rating (1--5)\\
       comment, createdAt
     };
-    \draw[->, thick, IndigoPrimary] (req.west) -- ++(-0.5,0) |- ([yshift=0.3cm]skill.east);
-    \draw[->, thick, EmeraldAccent] (rev.west) -- ++(-0.5,0) |- ([yshift=-0.3cm]skill.east);
+    \draw[->, thick, IndigoPrimary] (skill.north) -- (user.south);
+    \draw[->, thick, IndigoPrimary] (req.west) -- ++(-0.55,0) |- ([yshift=0.35cm]skill.east);
+    \draw[->, thick, EmeraldAccent] (rev.west) -- ++(-0.55,0) |- ([yshift=-0.35cm]skill.east);
   \end{tikzpicture}
   \end{center}
 \end{frame}
@@ -208,18 +213,18 @@
     \column{0.48\textwidth}
     \begin{block}{Opérations HTTP \& RxJS}
       \begin{itemize}
-        \item CRUD complet vers \texttt{localhost:3000}.
-        \item Recherche : \texttt{debounceTime(300)} + \texttt{distinctUntilChanged()} + \texttt{switchMap()}.
-        \item Chargement parallèle du Dashboard et du détail via \texttt{forkJoin()}.
-        \item Gestion centralisée des pannes avec \texttt{catchError()}.
+        \item CRUD direct vers \texttt{localhost:3000} via \texttt{HttpClient}.
+        \item Recherche : \texttt{debounceTime(300)} + \texttt{switchMap()} + \texttt{catchError(() => of([]))}.
+        \item Chaînage \texttt{checkAvailability} $\rightarrow$ \texttt{addRequest} par \texttt{switchMap()}.
+        \item Traçabilité et erreurs via \texttt{tap()} et \texttt{catchError()}.
       \end{itemize}
     \end{block}
     \column{0.48\textwidth}
     \begin{block}{État partagé par Signals}
       \begin{itemize}
-        \item \texttt{skills} et \texttt{requests} stockés une seule fois dans \texttt{CampusStateService}.
-        \item Compteurs dérivés par \texttt{computed()} : \texttt{pendingRequestsCount}, \texttt{availableSkillsCount}.
-        \item Mise à jour immédiate de la Navbar et du Dashboard après chaque action.
+        \item \texttt{skills}, \texttt{sentRequests} et \texttt{receivedRequests} dans \texttt{CampusStateService}.
+        \item Compteurs \texttt{computed()} : \texttt{pendingRequestsCount} (reçues en attente), \texttt{availableSkillsCount}.
+        \item \texttt{effect()} discret et Signals locaux dans les composants (mode Zoneless).
       \end{itemize}
     \end{block}
   \end{columns}
@@ -229,7 +234,7 @@
 \begin{frame}{7. Formulaires, validations et règles métier}
   \begin{columns}[T,onlytextwidth]
     \column{0.5\textwidth}
-    \textbf{Reactive Forms (\texttt{SkillForm} \& Demande)}
+    \textbf{Reactive Forms (\texttt{Login}, \texttt{SkillForm}, Demande)}
     \begin{itemize}
       \item Validations natives : requis, \texttt{minLength}, \texttt{email}, \texttt{min/max}.
       \item Validateurs personnalisés :
@@ -243,29 +248,30 @@
     \column{0.46\textwidth}
     \textbf{Contrôles métier vérifiés}
     \begin{itemize}
+      \item \textbf{Auto-demande bloquée :} formulaire masqué si \texttt{isOwner} + refus dans \texttt{SessionRequestService}.
       \item \textbf{Anti-doublon de créneau :} \texttt{checkAvailability(skillId, date)} bloque deux demandes actives le même jour.
-      \item \textbf{Avis conditionnés :} \texttt{addReview()} vérifie qu'une séance est au statut \texttt{Terminée} avant d'autoriser la publication et recalcule la moyenne.
+      \item \textbf{Avis conditionnés :} \texttt{addReview()} exige une séance au statut \texttt{Terminée} et recalcule la moyenne.
     \end{itemize}
   \end{columns}
 \end{frame}
 
-% Slide 9 : Gestion des accès et rôles (RBAC)
-\begin{frame}{8. Gestion des accès et des rôles (RBAC)}
+% Slide 9 : Contrôle d'accès pair-à-pair
+\begin{frame}{8. Contrôle d'accès pair-à-pair (Propriétaire \& Mentor)}
   \begin{columns}[T,onlytextwidth]
     \column{0.48\textwidth}
-    \begin{block}{Authentification \& Guards}
+    \begin{block}{Authentification \& \texttt{authGuard}}
       \begin{itemize}
-        \item Modèle \texttt{User} + \texttt{AuthService} basé sur les Signals et \texttt{localStorage} (sans mot de passe).
-        \item \texttt{authGuard} : redirige vers \texttt{/login} si non connecté.
-        \item \texttt{roleGuard(['admin'])} / \texttt{['student']} : redirige vers \texttt{/unauthorized} (403).
-        \item Contrôle d'accès vérifié dans l'UI, les Guards \textbf{et} les Services (\texttt{userId}).
+        \item Tous les utilisateurs sont des étudiants pairs (\texttt{User} dans \texttt{db.json}).
+        \item \texttt{AuthService} gère la session dans \texttt{localStorage} via Signals.
+        \item \texttt{authGuard} protège toutes les routes internes et redirige vers \texttt{/login} avec \texttt{returnUrl}.
       \end{itemize}
     \end{block}
     \column{0.48\textwidth}
-    \begin{block}{Matrice des rôles}
+    \begin{block}{Séparation des droits}
       \begin{itemize}
-        \item \textbf{Étudiant :} consulte et propose des compétences, modifie/supprime \textit{uniquement les siennes}, suit \texttt{/my-requests} et évalue après séance terminée.
-        \item \textbf{Administrateur :} gère toutes les compétences, accepte/refuse/clôture sur \texttt{/admin/requests} et modère les avis sur \texttt{/admin/reviews}.
+        \item \textbf{Mes compétences :} modification/suppression réservées au créateur (\texttt{skill.userId === user.id}).
+        \item \textbf{Mes demandes (\texttt{/my-requests}) :} demandes envoyées (\texttt{userId}).
+        \item \textbf{Demandes reçues (\texttt{/received-requests}) :} demandes reçues sur ses fiches (\texttt{mentorId}), gérées par le mentor.
       \end{itemize}
     \end{block}
   \end{columns}
@@ -277,9 +283,9 @@
     \column{0.48\textwidth}
     \textbf{Réutilisation \& Extensions}
     \begin{itemize}
-      \item \textbf{Imbrication :} \texttt{SkillList} $\supset$ \texttt{SkillCard} (\texttt{@Input/@Output}) ; \texttt{SkillDetail} $\supset$ \texttt{ReviewSection}.
+      \item \textbf{Imbrication :} \texttt{SkillList} $\supset$ \texttt{SkillCard} (\texttt{@Input/@Output}) ; \texttt{SkillDetail} $\supset$ \texttt{ReviewSection} (\texttt{shared/components/}).
       \item \textbf{Pipes :} \texttt{ratingStars}, \texttt{truncate}, \texttt{date}, \texttt{uppercase}, \texttt{titlecase}, \texttt{number}.
-      \item \textbf{Directive :} \texttt{appStatusBadge} colore automatiquement les 4 statuts.
+      \item \textbf{Directive :} \texttt{[appStatusBadge]} utilisée directement dans les templates.
     \end{itemize}
     \column{0.48\textwidth}
     \textbf{Les 4 types de Data Binding}
@@ -287,7 +293,7 @@
       \item \textbf{Interpolation :} \texttt{\{\{ skill.title \}\}}
       \item \textbf{Property :} \texttt{[skill]}, \texttt{[ngClass]}, \texttt{[ngStyle]}, \texttt{[disabled]}
       \item \textbf{Event :} \texttt{(click)}, \texttt{(ngSubmit)}, \texttt{(reviewAdded)}
-      \item \textbf{Two-Way :} \texttt{[(ngModel)]} dans \texttt{ReviewSection}
+      \item \textbf{Two-Way :} \texttt{[(ngModel)]} dans \texttt{SkillList} (filtres) et \texttt{ReviewSection}
     \end{itemize}
   \end{columns}
 \end{frame}
@@ -305,10 +311,10 @@
 % Slide 12 : Démonstration en direct
 \begin{frame}{11. Scénario de démonstration en direct}
   \begin{enumerate}
-    \item \textbf{Connexion Étudiant (\texttt{student@campus.tn}) :} modifier sa compétence, constater que les fiches des autres sont en lecture seule, suivre \texttt{/my-requests}.
-    \item \textbf{Demande \& Évaluation :} demander un créneau et noter une séance \textit{Terminée}.
-    \item \textbf{Test d'accès refusé :} tenter \texttt{/admin/requests} en étudiant $\rightarrow$ blocage vers \texttt{/unauthorized}.
-    \item \textbf{Connexion Admin (\texttt{admin@campus.tn}) :} accepter/clôturer une demande et modérer les avis sur \texttt{/admin/reviews}.
+    \item \textbf{Connexion Étudiant 1 (\texttt{ahmed@campus.tn}) :} consulter le catalogue, modifier sa propre fiche, constater que les fiches des pairs sont en lecture seule.
+    \item \textbf{Demande de séance :} ouvrir une compétence d'Inès (ex. TOEIC ou Figma), envoyer une demande datée et vérifier le suivi sur \texttt{/my-requests}.
+    \item \textbf{Changement de compte $\rightarrow$ Étudiant 2 (\texttt{ines@campus.tn}) :} voir le badge Signal dans la Navbar, ouvrir \texttt{/received-requests}, cliquer \textbf{Valider} puis \textbf{Terminer}.
+    \item \textbf{Évaluation par Ahmed :} se reconnecter en tant qu'Ahmed, publier un avis sur la séance terminée et observer le recalcul automatique de la note.
   \end{enumerate}
 \end{frame}
 
@@ -319,8 +325,8 @@
     \textbf{Acquis du projet}
     \begin{itemize}
       \item Application SPA complète, modulaire et maintenable sous Angular 22 Standalone.
-      \item Couverture intégrale du cahier des charges (CRUD, RxJS, Signals, Reactive Forms, Pipes, Directive, Routing).
-      \item Code commenté en français et compréhensible par les 3 membres.
+      \item Syntaxe claire et homogène (DI par constructeur, Signals, RxJS simple, Reactive \& Template-Driven Forms, Pipes, Directive, Routing).
+      \item Suite de 10 tests Vitest passants et compilation de production sans erreur.
     \end{itemize}
     \column{0.41\textwidth}
     \begin{block}{Évolutions possibles}

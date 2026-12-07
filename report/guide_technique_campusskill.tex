@@ -56,9 +56,9 @@
 \sloppy
 
 \title{\textbf{\color{IndigoPrimary}CampusSkill — Guide Technique \& Préparation Soutenance}\\
-\large Comprendre l'architecture, le code et les choix technologiques (Angular 22 + Tailwind CSS + JSON Server)}
+\large Comprendre l'architecture pair-à-pair, le code simplifié et les choix technologiques (Angular 22 + Tailwind CSS + JSON Server)}
 \author{Document interne du groupe (3 étudiants — 2\textsuperscript{e} année Génie Informatique)}
-\date{Novembre 2026}
+\date{Décembre 2026}
 
 \begin{document}
 \maketitle
@@ -71,25 +71,25 @@ L'application fonctionne sans serveur backend dédié : les données sont persis
 \begin{enumerate}[leftmargin=1.5em]
   \item \textbf{Terminal 1 — Lancer l'API REST locale :}
 \begin{lstlisting}
-cd ~/Desktop/projet_front
+cd campusSkill
 npm run api
 \end{lstlisting}
   Vérifier dans un navigateur ou via \texttt{curl} que \url{http://localhost:3000/skills} répond bien.
   \item \textbf{Terminal 2 — Lancer le front-end Angular :}
 \begin{lstlisting}
-cd ~/Desktop/projet_front
+cd campusSkill
 npm start
 \end{lstlisting}
   Ouvrir \url{http://localhost:4200} dans le navigateur.
-  \item \textbf{Commandes de vérification déjà validées :} \texttt{npx ng build} (compilation production) et \texttt{npx ng test --watch=false} (6 tests unitaires Vitest).
+  \item \textbf{Commandes de vérification validées :} \texttt{npm run build} (compilation production) et \texttt{npx ng test --watch=false} (10 tests unitaires Vitest).
 \end{enumerate}
 
 \begin{astuce}[Règle critique d'Angular 22 (mode Zoneless)]
-Angular 22 génère les projets en mode \textbf{Zoneless} (sans \texttt{zone.js}). Conséquence concrète : si un composant modifie une variable TypeScript classique dans un \texttt{subscribe()}, Angular ne détecte pas forcément le changement. En stockant tout état asynchrone dans un \texttt{signal()} (et les valeurs dérivées dans \texttt{computed()}), la mise à jour du DOM est immédiate, prévisible et plus rapide.
+Angular 22 génère les projets en mode \textbf{Zoneless} (sans \texttt{zone.js}). Conséquence concrète : si un composant modifie une variable TypeScript classique dans un \texttt{subscribe()}, Angular ne détecte pas automatiquement le changement. En stockant tout état modifié après un appel HTTP dans un \texttt{signal()} (et les valeurs dérivées dans \texttt{computed()}), la mise à jour du DOM est immédiate et prévisible sans \texttt{ChangeDetectorRef}.
 \end{astuce}
 
 \section{Architecture globale et flux des données}
-L'application est découpée en 4 couches simples afin que chacun des 3 membres puisse expliquer un bloc complet sans confusion :
+L'application est découpée en 4 couches simples et utilise l'injection de dépendances classique via \texttt{constructor(...)} dans tous les services et composants (\texttt{inject()} est réservé au guard fonctionnel \texttt{authGuard}) :
 
 \begin{center}
 \begin{tikzpicture}[
@@ -97,13 +97,13 @@ L'application est découpée en 4 couches simples afin que chacun des 3 membres 
   box/.style={draw=SlateBorder, fill=white, rounded corners=3pt, text width=12.5cm, align=center, inner sep=7pt, font=\small}
 ]
   \node[box, draw=IndigoPrimary, line width=0.8pt] (pages) {\textbf{1. Pages \& Composants imbriqués} (\texttt{pages/}, \texttt{shared/components/})\\
-  Affichage avec \texttt{@if / @for / @switch}, Pipes, Directive, Reactive Forms \& \texttt{[(ngModel)]}};
-  \node[box, below=of pages] (state) {\textbf{2. État partagé par Signals} (\texttt{CampusStateService})\\
-  \texttt{skills}, \texttt{requests}, \texttt{notification}, \texttt{pendingRequestsCount = computed(...)}};
+  Affichage avec \texttt{@if / @for}, Pipes, Directive \texttt{[appStatusBadge]}, Reactive Forms \& \texttt{[(ngModel)]}};
+  \node[box, below=of pages] (state) {\textbf{2. État partagé par Signals} (\texttt{CampusStateService} \& \texttt{AuthService})\\
+  \texttt{skills}, \texttt{sentRequests}, \texttt{receivedRequests}, \texttt{notification}, \texttt{computed()}, \texttt{effect()}};
   \node[box, below=of state] (http) {\textbf{3. Services HTTP + RxJS} (\texttt{SkillService}, \texttt{SessionRequestService}, \texttt{ReviewService})\\
-  \texttt{HttpClient} + \texttt{catchError()} + \texttt{switchMap()} (règles métier) + \texttt{forkJoin()}};
+  \texttt{HttpClient} + \texttt{tap()} + \texttt{map()} + \texttt{switchMap()} + \texttt{catchError()}};
   \node[box, below=of http, fill=SlateGround] (db) {\textbf{4. API REST locale JSON Server} (\texttt{db.json} sur \url{http://localhost:3000})\\
-  Collections relationnelles : \texttt{skills} $\leftarrow$ \texttt{sessionRequests} (\texttt{skillId}) \& \texttt{reviews} (\texttt{skillId})};
+  Collections : \texttt{users} (3 étudiants) $\rightarrow$ \texttt{skills} (\texttt{userId}), \texttt{sessionRequests} (\texttt{userId}, \texttt{mentorId}, \texttt{skillId}), \texttt{reviews} (\texttt{skillId})};
 
   \draw[->, thick, IndigoPrimary] (pages) -- (state);
   \draw[->, thick, IndigoPrimary] (state) -- (http);
@@ -122,29 +122,33 @@ Architecture Angular &
 Angular 22 Standalone + Zoneless (\texttt{bootstrapApplication}) &
 Plus de \texttt{NgModule} ni de \texttt{AppModule} lourds : chaque composant déclare uniquement ses propres dépendances (\texttt{imports: [...]}). Le mode Zoneless retire la dépendance \texttt{zone.js}, réduit le bundle initial et prépare aux standards modernes d'Angular. \\
 \addlinespace
+Injection de dépendances &
+\texttt{constructor(private ...)} + \texttt{@Injectable(\{ providedIn: 'root' \})} &
+Syntaxe explicite et uniforme dans tous les composants et services, directement issue du cours Angular (\texttt{inject()} n'est utilisé que dans le guard fonctionnel \texttt{authGuard}). \\
+\addlinespace
 Gestion d'état partagé &
-Angular Signals (\texttt{signal}, \texttt{computed}) dans \texttt{CampusStateService} &
-Face à \textbf{NgRx} (trop complexe et verbeux pour une app étudiante) ou aux \textbf{BehaviorSubject} RxJS manuels (nécessitant \texttt{async} pipe ou désabonnement manuel), les Signals se lisent comme de simples fonctions (\texttt{state.pendingRequestsCount()}) et se recalculent automatiquement sans \texttt{effect()}. \\
+Angular Signals (\texttt{signal}, \texttt{computed}, \texttt{effect}) &
+Face à \textbf{NgRx} (trop complexe pour une app étudiante) ou aux \textbf{BehaviorSubject} RxJS manuels, les Signals se lisent comme de simples fonctions (\texttt{state.pendingRequestsCount()}) et se recalculent automatiquement avec \texttt{computed()}, tandis qu'\texttt{effect()} assure un suivi console discret. \\
 \addlinespace
 Formulaires &
 Reactive Forms + Template-Driven Forms (\texttt{[(ngModel)]}) &
-\textbf{Reactive Forms} (\texttt{FormGroup}, \texttt{FormControl}) gère les formulaires complexes avec validateurs personnalisés (\texttt{SkillForm}, demande de séance). \textbf{Template-Driven} (\texttt{FormsModule}) est utilisé dans \texttt{ReviewSectionComponent} pour démontrer explicitement le \textit{Two-Way Data Binding} \texttt{[(ngModel)]}. \\
+\textbf{Reactive Forms} (\texttt{FormGroup}, \texttt{FormControl}) gère les formulaires validés (\texttt{Login}, \texttt{SkillForm}, demande de séance). \textbf{Template-Driven} (\texttt{FormsModule}) est utilisé dans \texttt{ReviewSectionComponent} et dans les filtres de \texttt{SkillListComponent} pour le \textit{Two-Way Data Binding} \texttt{[(ngModel)]}. \\
 \addlinespace
 Appels asynchrones &
-\texttt{HttpClient} + opérateurs RxJS &
-Contrairement à \texttt{fetch()} ou aux \texttt{Promise}, RxJS permet d'annuler automatiquement les requêtes obsolètes lors de la frappe avec \texttt{debounceTime(300) + distinctUntilChanged() + switchMap()}, de lancer des requêtes en parallèle avec \texttt{forkJoin()}, et de centraliser les erreurs HTTP via \texttt{catchError()}. \\
+\texttt{HttpClient} + opérateurs RxJS simples &
+RxJS permet d'annuler les requêtes obsolètes lors de la frappe avec \texttt{debounceTime(300) + switchMap()} (protégé par \texttt{catchError(() => of([]))}), d'enchaîner \texttt{checkAvailability} et \texttt{addRequest} sans \texttt{subscribe()} imbriqués, et de tracer/gérer les erreurs via \texttt{tap()} et \texttt{catchError()}. \\
 \addlinespace
 Control Flow template &
-\texttt{@if}, \texttt{@for (...; track ...)}, \texttt{@switch} &
+\texttt{@if}, \texttt{@else}, \texttt{@for (...; track ...)} &
 Remplace les anciennes directives \texttt{*ngIf} et \texttt{*ngFor}. Plus lisible sans importer \texttt{CommonModule} en entier, et impose \texttt{track} sur les boucles pour éviter de détruire/recréer inutilement le DOM. \\
 \addlinespace
 Style \& Design UI &
-Tailwind CSS v4 (style \textit{Operate / Achromatic ledger}) &
-Contrairement à \textbf{Bootstrap} ou \textbf{Angular Material} qui imposent un rendu standardisé difficile à personnaliser, Tailwind v4 permet un design sobre et précis (fond Slate \texttt{\#F8FAFC}, bordures 1px, chiffres tabulaires \texttt{tabular-nums}, Indigo \texttt{\#4F46E5} réservé aux actions principales) sans CSS redondant. \\
+Tailwind CSS v4 &
+Contrairement à \textbf{Bootstrap} ou \textbf{Angular Material}, Tailwind v4 permet un design sobre et précis (fond Slate \texttt{\#F8FAFC}, bordures 1px, chiffres tabulaires \texttt{tabular-nums}, Indigo \texttt{\#4F46E5} réservé aux actions principales) sans CSS redondant. \\
 \addlinespace
 API simulée &
 \texttt{json-server@0.17.4} &
-Contrairement à la version \texttt{1.0.0-beta} (qui supprime \texttt{--watch}, casse \texttt{?q=} et génère des IDs aléatoires en chaîne), la \texttt{0.17.4} génère des \texttt{id: number} auto-incrémentés conformes à nos interfaces TypeScript et supporte \texttt{?q=} et \texttt{?skillId=1}. \\
+Contrairement à la version \texttt{1.0.0-beta}, la \texttt{0.17.4} génère des \texttt{id: number} auto-incrémentés conformes à nos interfaces TypeScript et supporte \texttt{?q=} et le filtrage par \texttt{userId} / \texttt{mentorId} / \texttt{skillId}. \\
 \bottomrule
 \end{tabularx}
 
@@ -152,115 +156,107 @@ Contrairement à la version \texttt{1.0.0-beta} (qui supprime \texttt{--watch}, 
 
 \subsection{Modèles TypeScript (\texttt{src/app/models/})}
 \begin{itemize}[leftmargin=1.5em]
-  \item \texttt{skill.model.ts} : définit \texttt{Skill}, les types union stricts \texttt{SkillCategory} et \texttt{SkillLevel}, ainsi que les tableaux constants \texttt{SKILL\_CATEGORIES} et \texttt{SKILL\_LEVELS} réutilisés dans les listes déroulantes.
-  \item \texttt{session-request.model.ts} : définit \texttt{SessionRequest} reliée à une compétence par \texttt{skillId} (+ \texttt{skillTitle} pour un affichage direct) et les 4 statuts (\texttt{En attente}, \texttt{Validée}, \texttt{Refusée}, \texttt{Terminée}).
+  \item \texttt{user.model.ts} : définit \texttt{User} et \texttt{SessionUser = Omit<User, 'password'>}. Tous les utilisateurs sont des étudiants pairs (aucun rôle \texttt{admin}).
+  \item \texttt{skill.model.ts} : définit \texttt{Skill} (reliée à son créateur par \texttt{userId}), les types union \texttt{SkillCategory} et \texttt{SkillLevel}, ainsi que les constantes \texttt{SKILL\_CATEGORIES} et \texttt{SKILL\_LEVELS}.
+  \item \texttt{session-request.model.ts} : définit \texttt{SessionRequest} reliée à la compétence (\texttt{skillId}), à l'étudiant demandeur (\texttt{userId}) et au mentor propriétaire (\texttt{mentorId}), avec les 4 statuts (\texttt{En attente}, \texttt{Validée}, \texttt{Refusée}, \texttt{Terminée}).
   \item \texttt{review.model.ts} : définit \texttt{Review} reliée à \texttt{Skill} par \texttt{skillId}.
 \end{itemize}
 
 \subsection{Services HTTP \& État (\texttt{src/app/services/})}
 \begin{itemize}[leftmargin=1.5em]
-  \item \texttt{SkillService} : CRUD complet (\texttt{getSkills}, \texttt{getSkillById}, \texttt{addSkill}, \texttt{updateSkill} en \texttt{PATCH}, \texttt{deleteSkill}) et recherche plein texte \texttt{searchSkills(term)} via \texttt{HttpParams}.
-  \item \texttt{SessionRequestService} : CRUD complet + \texttt{updateRequestStatus(id, status)} + \texttt{checkAvailability(skillId, preferredDate)} qui interroge \texttt{/sessionRequests?skillId=...\&preferredDate=...} et retourne \texttt{true} uniquement s'il n'existe aucune demande active (non refusée) à cette date.
-  \item \texttt{ReviewService} : \texttt{getReviewsBySkill}, \texttt{deleteReview}, et \texttt{addReview} qui vérifie d'abord côté API via \texttt{switchMap} qu'au moins une séance de cette compétence est au statut \texttt{Terminée} avant d'exécuter le \texttt{POST}.
-  \item \texttt{CampusStateService} : centralise les \texttt{signal()} (\texttt{skills}, \texttt{requests}, \texttt{notification}) et les \texttt{computed()} (\texttt{totalSkillsCount}, \texttt{availableSkillsCount}, \texttt{pendingRequestsCount}, \texttt{validatedRequestsCount}). Ainsi, accepter une demande dans \texttt{RequestsManager} met instantanément à jour le badge du \texttt{NavbarComponent} et les cartes du \texttt{DashboardComponent}.
+  \item \texttt{AuthService} : gère la connexion/déconnexion via \texttt{localStorage} et expose \texttt{currentUser}, \texttt{isAuthenticated}, \texttt{canManageSkill(skill)} (\texttt{skill.userId === user.id}) et \texttt{canManageReceivedRequest(req)} (\texttt{req.mentorId === user.id}).
+  \item \texttt{SkillService} : CRUD direct (\texttt{getSkills}, \texttt{getSkillById}, \texttt{addSkill}, \texttt{updateSkill} en \texttt{PATCH}, \texttt{updateSkillRating}, \texttt{deleteSkill}) avec \texttt{tap()} et \texttt{catchError()}, plus \texttt{searchSkills(term)} via \texttt{HttpParams}.
+  \item \texttt{SessionRequestService} : \texttt{getMyRequests()} (filtre \texttt{userId}), \texttt{getReceivedRequests()} (filtre \texttt{mentorId}), \texttt{getRequestsBySkill(skillId)}, \texttt{addRequest()} (empêche l'auto-demande \texttt{mentorId === user.id}), \texttt{updateRequestStatus(id, status)}, \texttt{deleteRequest(id)} et \texttt{checkAvailability(skillId, preferredDate)}.
+  \item \texttt{ReviewService} : \texttt{getReviewsBySkill(skillId)} et \texttt{addReview()} qui vérifie côté API via \texttt{switchMap} qu'au moins une séance de l'étudiant connecté sur cette compétence est au statut \texttt{Terminée} avant d'exécuter le \texttt{POST}.
+  \item \texttt{CampusStateService} : centralise les \texttt{signal()} (\texttt{skills}, \texttt{sentRequests}, \texttt{receivedRequests}, \texttt{notification}), les \texttt{computed()} (\texttt{totalSkillsCount}, \texttt{availableSkillsCount}, \texttt{pendingRequestsCount} comptant les demandes reçues \texttt{En attente}, \texttt{validatedRequestsCount}, \texttt{sentPendingRequestsCount}) et un \texttt{effect()} de suivi dans son \texttt{constructor()}.
 \end{itemize}
 
 \subsection{Pipes et Directive (\texttt{src/app/pipes/}, \texttt{src/app/directives/})}
 \begin{itemize}[leftmargin=1.5em]
-  \item \texttt{RatingStarsPipe} (\texttt{ratingStars}) : transforme une note (ex. \texttt{4}) en \texttt{4 étoiles pleines, 1 vide (4/5)} ou \texttt{Aucun avis} si la note vaut \texttt{0}.
+  \item \texttt{RatingStarsPipe} (\texttt{ratingStars}) : transforme une note (ex. \texttt{4}) en étoiles lisibles (\texttt{(4/5)}) ou \texttt{Aucun avis} si la note vaut \texttt{0}.
   \item \texttt{TruncatePipe} (\texttt{truncate}) : coupe proprement une description trop longue (limite par défaut : 100 caractères) en ajoutant \texttt{...}.
-  \item \texttt{StatusBadgeDirective} (\texttt{[appStatusBadge]}) : directive d'attribut appliquée via \texttt{@HostBinding('class')} qui associe les couleurs Tailwind accessibles (ambre, émeraude, rose, indigo) selon le statut reçu.
-  \item \textbf{Pipes Angular natifs utilisés :} \texttt{DatePipe} (en locale \texttt{fr-FR} configurée dans \texttt{app.config.ts}), \texttt{UpperCasePipe}, \texttt{TitleCasePipe} et \texttt{DecimalPipe}.
+  \item \texttt{StatusBadgeDirective} (\texttt{[appStatusBadge]}) : directive d'attribut appliquée directement sur les \texttt{<span>} dans \texttt{dashboard}, \texttt{my-requests} et \texttt{requests-manager} via \texttt{@HostBinding('class')} (couleurs ambre, émeraude, rose, bleu ciel).
+  \item \textbf{Pipes Angular natifs utilisés :} \texttt{DatePipe} (locale \texttt{fr-FR} configurée dans \texttt{app.config.ts}), \texttt{UpperCasePipe}, \texttt{TitleCasePipe} et \texttt{DecimalPipe}.
 \end{itemize}
 
-\subsection{Composants partagés \& Pages (\texttt{src/app/shared/}, \texttt{src/app/pages/})}
+\subsection{Composants partagés \& Pages (\texttt{src/app/shared/components/}, \texttt{src/app/pages/})}
 \begin{itemize}[leftmargin=1.5em]
-  \item \texttt{NavbarComponent} : barre sticky responsive avec menu mobile pliable, \texttt{routerLink}, \texttt{routerLinkActive} et compteur de demandes en attente lu depuis \texttt{state.pendingRequestsCount()}.
-  \item \texttt{SkillCardComponent} : composant enfant recevant \texttt{@Input() skill} et émettant \texttt{@Output() viewDetails} et \texttt{@Output() deleteRequested}. Utilise \texttt{[ngClass]} (niveau et disponibilité) et \texttt{[ngStyle]} (barre de progression de note).
-  \item \texttt{ConfirmDialogComponent} : modale réutilisable pour confirmer les suppressions sans appel brutal à \texttt{window.confirm()}.
-  \item \texttt{DashboardComponent} : charge compétences et demandes en parallèle avec \texttt{forkJoin}, affiche 4 indicateurs réels, les 4 compétences récentes, la répartition par catégorie et les 4 dernières demandes.
-  \item \texttt{SkillListComponent} : recherche temps réel (\texttt{FormControl.valueChanges} + \texttt{debounceTime(300)} + \texttt{distinctUntilChanged()} + \texttt{switchMap}) combinée aux filtres locaux par catégorie et niveau via \texttt{computed()}.
-  \item \texttt{SkillDetailComponent} \& \texttt{ReviewSectionComponent} : \texttt{ActivatedRoute.paramMap} charge la compétence, ses avis et ses demandes ; permet d'envoyer une demande (avec contrôle de créneau) et, s'il existe une séance \texttt{Terminée}, d'ajouter un avis via le composant enfant \texttt{ReviewSectionComponent} et de recalculer la note moyenne en base.
-  \item \texttt{SkillFormComponent} : formulaire unique pour \texttt{/propose} (ajout) et \texttt{/edit/:id} (édition), doté de deux validateurs personnalisés (\texttt{noBlankTextValidator} et \texttt{multipleOfFifteenValidator}).
-  \item \texttt{RequestsManagerComponent} : onglets par statut, tableau desktop + cartes mobile, actions \textit{Accepter}, \textit{Refuser}, \textit{Marquer terminée} et \textit{Supprimer}.
+  \item \texttt{NavbarComponent} : barre sticky responsive avec 5 liens clairs (\textit{Tableau de bord}, \textit{Compétences}, \textit{Proposer}, \textit{Mes demandes}, \textit{Demandes reçues} avec badge \texttt{state.pendingRequestsCount()}), le nom de l'étudiant connecté et le bouton \textit{Changer de compte / Déconnexion}.
+  \item \texttt{SkillCardComponent} : composant enfant recevant \texttt{@Input() skill}, \texttt{canManage}, \texttt{isOwner} et émettant \texttt{@Output() viewDetails} et \texttt{@Output() deleteRequested}.
+  \item \texttt{ReviewSectionComponent} : déplacé dans \texttt{shared/components/review-section/}, reçoit \texttt{reviews}, \texttt{canReview}, \texttt{defaultAuthorName}, \texttt{submitting} en \texttt{@Input()} et émet \texttt{@Output() reviewAdded}. Utilise \texttt{FormsModule} et \texttt{[(ngModel)]}.
+  \item \texttt{ConfirmDialogComponent} : modale réutilisable (\texttt{@Input()} / \texttt{@Output()}) pour confirmer les suppressions.
+  \item \texttt{LoginComponent} : formulaire réactif validé (\texttt{email}, \texttt{password}) sans \texttt{subscribe()} imbriqués ; redirige directement vers \texttt{/dashboard} (ou \texttt{returnUrl}) après authentification.
+  \item \texttt{DashboardComponent} : charge compétences, demandes envoyées et demandes reçues via 3 méthodes simples (\texttt{loadSkills}, \texttt{loadSentRequests}, \texttt{loadReceivedRequests}) ; affiche 4 KPIs, les 4 compétences récentes, les 4 dernières demandes reçues et la répartition par catégorie.
+  \item \texttt{SkillListComponent} : recherche temps réel (\texttt{FormControl.valueChanges} + \texttt{debounceTime(300)} + \texttt{switchMap} avec \texttt{catchError(() => of([]))}) combinée aux filtres \texttt{[(ngModel)]} (catégorie et niveau).
+  \item \texttt{SkillDetailComponent} : écoute \texttt{this.route.params.subscribe(...)} pour charger la fiche, les avis et les demandes ; masque le formulaire de demande si l'étudiant connecté est le mentor propriétaire (\texttt{isOwner}) ; enchaîne \texttt{checkAvailability} et \texttt{addRequest} avec \texttt{switchMap} ; recalcule la moyenne après un nouvel avis.
+  \item \texttt{SkillFormComponent} : formulaire unique pour \texttt{/skills/new} et \texttt{/skills/edit/:id} via \texttt{this.route.params.subscribe(...)}, avec \texttt{noBlankTextValidator} et \texttt{multipleOfFifteenValidator}.
+  \item \texttt{MyRequestsComponent} (\texttt{/my-requests}) : suivi en lecture seule des demandes envoyées (\texttt{sentRequests}), filtrables par statut.
+  \item \texttt{RequestsManagerComponent} (\texttt{/received-requests}) : espace mentor affichant les demandes reçues (\texttt{receivedRequests}) avec onglets de statut et boutons \textit{Valider}, \textit{Refuser}, \textit{Terminer} et \textit{Supprimer}.
 \end{itemize}
 
 \section{Les 4 types de Data Binding dans le projet}
-\begin{tabularx}{\textwidth}{>{\bfseries}p{3.4cm} >{\ttfamily\small}p{4.6cm} X}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{3.4cm} >{\ttfamily\small}p{4.8cm} X}
 \toprule
 Type de binding & Exemple exact du code & Localisation \\
 \midrule
 Interpolation & \{\{ skill.title \}\} & \texttt{skill-card.component.html}, \texttt{skill-detail.component.html} \\
 Property Binding & [skill]="skill", [ngClass], [ngStyle], [disabled] & \texttt{skill-list.component.html}, \texttt{skill-card.component.html} \\
 Event Binding & (click)="...", (ngSubmit)="...", (reviewAdded)="..." & \texttt{skill-detail.component.html}, \texttt{requests-manager.component.html} \\
-Two-Way Binding & [(ngModel)]="authorName", [(ngModel)]="rating" & \texttt{review-section.component.html} \\
+Two-Way Binding & [(ngModel)]="selectedCategory", [(ngModel)]="authorName" & \texttt{skill-list.component.html}, \texttt{review-section.component.html} \\
 \bottomrule
 \end{tabularx}
 
-\section{Répartition recommandée et questions d'interrogation individuelle}
-\subsection{Proposition de répartition pour les 3 étudiants}
+\section{Modèle pair-à-pair entre étudiants (Propriétaire \& Mentor)}
+L'application fonctionne sans rôle \texttt{admin} : tous les comptes sont des étudiants pairs qui peuvent à la fois enseigner (publier une compétence) et apprendre (réserver une séance chez un pair).
+
+\subsection{Comptes étudiants de démonstration (\texttt{db.json})}
 \begin{itemize}[leftmargin=1.5em]
-  \item \textbf{Étudiant 1 — Architecture, Services HTTP \& Signals :} \texttt{app.config.ts}, \texttt{app.routes.ts}, modèles TypeScript, les 3 services HTTP (\texttt{catchError}, \texttt{switchMap}, \texttt{forkJoin}), \texttt{CampusStateService} (\texttt{signal}, \texttt{computed}), \texttt{DashboardComponent}.
-  \item \textbf{Étudiant 2 — Catalogue, Composants imbriqués, Pipes \& Directive :} \texttt{NavbarComponent}, \texttt{SkillListComponent} (recherche RxJS \texttt{debounceTime}), \texttt{SkillCardComponent} (\texttt{@Input/@Output}, \texttt{ngClass/ngStyle}), \texttt{RatingStarsPipe}, \texttt{TruncatePipe}, \texttt{StatusBadgeDirective}.
-  \item \textbf{Étudiant 3 — Formulaires, Validations, Demandes \& Avis :} \texttt{SkillFormComponent} (Reactive Forms + validateurs personnalisés), \texttt{SkillDetailComponent} (demande de séance + \texttt{checkAvailability}), \texttt{RequestsManagerComponent}, \texttt{ReviewSectionComponent} (\texttt{[(ngModel)]} + règle séance \texttt{Terminée}).
+  \item \textbf{Étudiant 1 — Ahmed Ben Ali} (\texttt{id: 1}) : \texttt{ahmed@campus.tn / 123456} (compétences Angular et Python).
+  \item \textbf{Étudiant 2 — Inès Mansouri} (\texttt{id: 2}) : \texttt{ines@campus.tn / 123456} (compétences Figma, TOEIC et Algèbre).
+  \item \textbf{Étudiant 3 — Mehdi Trabelsi} (\texttt{id: 3}) : \texttt{mehdi@campus.tn / 123456} (compétences Java, Excel et Allemand).
 \end{itemize}
 
-\subsection{12 questions probables du jury et réponses courtes}
-\begin{enumerate}[leftmargin=1.5em]
-  \item \textbf{Pourquoi n'y a-t-il pas de \texttt{AppModule} ?} Parce que l'application utilise les composants \textit{Standalone} démarrés par \texttt{bootstrapApplication()} et configurés dans \texttt{app.config.ts}.
-  \item \textbf{Comment la Navbar connaît-elle immédiatement le nombre de demandes en attente ?} Elle lit le signal calculé \texttt{state.pendingRequestsCount()} dans \texttt{CampusStateService}, qui se met à jour dès que \texttt{RequestsManager} ou \texttt{SkillDetail} modifie \texttt{state.requests}.
-  \item \textbf{Quelle différence entre \texttt{signal()} et \texttt{computed()} ?} \texttt{signal()} stocke une valeur modifiable (\texttt{set}/\texttt{update}) ; \texttt{computed()} est en lecture seule et dérive automatiquement sa valeur d'autres signaux.
-  \item \textbf{Pourquoi utiliser \texttt{debounceTime(300)} et \texttt{switchMap()} sur la recherche ?} Pour attendre 300 ms d'inactivité avant d'envoyer une requête HTTP, et annuler la requête précédente si l'utilisateur retape un caractère.
-  \item \textbf{Que fait \texttt{forkJoin} dans \texttt{DashboardComponent} et \texttt{SkillDetailComponent} ?} Il lance plusieurs requêtes HTTP en parallèle et attend que toutes aient répondu avant de mettre à jour les signaux.
-  \item \textbf{Comment empêchez-vous les doublons de séances ?} \texttt{SessionRequestService.checkAvailability()} interroge JSON Server sur \texttt{skillId} et \texttt{preferredDate} avant de créer la demande ; si une demande non refusée existe déjà, le formulaire affiche une erreur.
-  \item \textbf{Comment garantissez-vous qu'un avis ne soit posté qu'après une séance terminée ?} Double contrôle : dans l'UI (\texttt{hasCompletedSession} désactive le formulaire) et dans \texttt{ReviewService.addReview()} via \texttt{switchMap} avant le \texttt{POST}.
-  \item \textbf{Quelle différence entre \texttt{Reactive Forms} et \texttt{FormsModule (ngModel)} ?} En Reactive Forms, la structure et les validateurs vivent dans le TypeScript (\texttt{FormGroup}) ; avec \texttt{[(ngModel)]}, le modèle est lié directement depuis le template HTML.
-  \item \textbf{Citez un validateur personnalisé du projet.} \texttt{multipleOfFifteenValidator} (durée multiple de 15 min) et \texttt{futureOrTodayDateValidator} (date non passée).
-  \item \textbf{À quoi sert \texttt{track} dans \texttt{@for (skill of filteredSkills(); track skill.id)} ?} Il permet à Angular d'identifier chaque élément de la liste par son \texttt{id} unique et d'éviter de re-rendre toute la grille à chaque modification.
-  \item \textbf{Comment fonctionne la directive \texttt{appStatusBadge} ?} C'est une directive d'attribut qui reçoit le statut en \texttt{@Input} et injecte les classes CSS correspondantes sur l'élément hôte via \texttt{@HostBinding('class')}.
-  \item \textbf{Que se passe-t-il si JSON Server est arrêté ?} Chaque service intercepte l'erreur HTTP avec \texttt{catchError()} et transforme l'échec en un message clair en français avec un bouton \textit{Réessayer}.
-\end{enumerate}
-
-\section{Authentification \& Contrôle d'accès par rôles (RBAC)}
-Afin de distinguer les actions d'un étudiant et d'un administrateur tout en gardant un projet simple à défendre, la gestion des accès repose sur 4 briques complémentaires :
-
-\subsection{Modèle \texttt{User} et \texttt{AuthService}}
-\begin{itemize}[leftmargin=1.5em]
-  \item \texttt{user.model.ts} définit \texttt{UserRole = 'student' | 'admin'}, \texttt{User} et \texttt{SessionUser = Omit<User, 'password'>}. Le mot de passe n'est jamais enregistré dans \texttt{localStorage}.
-  \item \texttt{AuthService} expose des Signals (\texttt{currentUser}, \texttt{isAuthenticated}, \texttt{isAdmin}, \texttt{isStudent}) et des méthodes de permission réutilisables (\texttt{canManageSkill}, \texttt{canManageRequests}, \texttt{canManageReviews}).
-  \item Comptes de test dans \texttt{db.json} : \texttt{student@campus.tn / 123456} (Ahmed Ben Ali, \texttt{id: 1}) et \texttt{admin@campus.tn / 123456} (Administrateur, \texttt{id: 2}).
-\end{itemize}
-
-\subsection{Guards fonctionnels (\texttt{CanActivateFn}) et défense en profondeur}
-\begin{itemize}[leftmargin=1.5em]
-  \item \texttt{authGuard} : empêche l'accès aux routes protégées sans connexion et redirige vers \texttt{/login} avec \texttt{returnUrl}.
-  \item \texttt{roleGuard(['admin'])} : vérifie le rôle avant d'activer \texttt{/admin/requests} ou \texttt{/admin/reviews}, et redirige vers \texttt{/unauthorized} (403) en cas de droit insuffisant.
-  \item \textbf{Vérification dans les services :} en plus de masquer les boutons dans l'interface, \texttt{SkillService}, \texttt{SessionRequestService} et \texttt{ReviewService} bloquent les appels non autorisés (\texttt{userId} différent pour modification/suppression de compétence, validation ou suppression de demande par un étudiant).
-\end{itemize}
-
-\begin{tabularx}{\textwidth}{>{\bfseries}p{4.4cm} >{\centering\arraybackslash}p{2.5cm} >{\centering\arraybackslash}p{2.5cm} X}
+\subsection{Protection des routes et règles de propriété}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4.6cm} >{\raggedright\arraybackslash}p{4.1cm} X}
 \toprule
-Fonctionnalité / Route & Étudiant & Administrateur & Mécanisme de contrôle \\
+Fonctionnalité / Route & Qui y a accès ? & Mécanisme appliqué \\
 \midrule
-\texttt{/dashboard}, \texttt{/skills}, \texttt{/skills/:id} & Oui & Oui & \texttt{authGuard} \\
-\texttt{/skills/new} (proposer) & Oui & Oui & \texttt{authGuard + roleGuard} \\
-\texttt{/skills/edit/:id}, supprimer compétence & Propriétaire uniquement & Toutes & \texttt{canManageSkill()} + \texttt{SkillService} \\
-\texttt{/my-requests} (ses demandes) & Oui (\texttt{userId}) & Redirigé (403) & \texttt{roleGuard(['student'])} + \texttt{getMyRequests()} \\
-\texttt{/admin/requests} (accepter/refuser) & Non (403) & Oui & \texttt{roleGuard(['admin'])} + \texttt{SessionRequestService} \\
-\texttt{/admin/reviews} (modérer les avis) & Non (403) & Oui & \texttt{roleGuard(['admin'])} + \texttt{ReviewService} \\
+\texttt{/dashboard}, \texttt{/skills}, \texttt{/skills/:id} & Tout étudiant connecté & \texttt{authGuard} \\
+\texttt{/skills/new} & Tout étudiant connecté & \texttt{authGuard} + \texttt{SkillFormComponent} \\
+\texttt{/skills/edit/:id} et suppression & Créateur de la fiche (\texttt{userId}) & \texttt{canManageSkill()} + redirection \texttt{/skills} \\
+Demander une séance (\texttt{/skills/:id}) & Tout étudiant sauf le créateur & Masqué si \texttt{isOwner} + \texttt{addRequest()} \\
+\texttt{/my-requests} (envoyées) & Demandes de l'étudiant (\texttt{userId}) & \texttt{authGuard} + \texttt{getMyRequests()} \\
+\texttt{/received-requests} (reçues) & Demandes sur ses fiches (\texttt{mentorId}) & \texttt{authGuard} + \texttt{getReceivedRequests()} \\
+Publier un avis (\texttt{/skills/:id}) & Demandeur après séance \texttt{Terminée} & \texttt{!isOwner \&\& hasCompletedSession} + \texttt{ReviewService} \\
 \bottomrule
 \end{tabularx}
 
 \begin{astuce}[Limites académiques à rappeler devant le jury]
-Cette authentification simulée avec JSON Server et mots de passe en clair sert uniquement à illustrer les mécanismes Angular (Guards, Signals, RBAC). En production réelle, l'authentification, le hachage (\texttt{bcrypt}/\texttt{Argon2}), les jetons signés et les autorisations doivent être vérifiés côté serveur backend.
+L'authentification simulée avec JSON Server et mots de passe en clair sert uniquement à illustrer les mécanismes Angular (Guards, Signals, propriétés mentor/demandeur). En production réelle, l'authentification, le hachage (\texttt{bcrypt}/\texttt{Argon2}) et les vérifications de propriété doivent être exécutés côté serveur backend.
 \end{astuce}
 
-\subsection{Questions supplémentaires de soutenance sur le RBAC}
+\section{Répartition recommandée et questions de soutenance}
+\subsection{Proposition de répartition pour les 3 étudiants}
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Étudiant 1 — Architecture, Authentification, Services HTTP \& Signals :} \texttt{app.config.ts}, \texttt{app.routes.ts}, \texttt{auth.guard.ts}, modèles TypeScript, \texttt{AuthService}, \texttt{SkillService}, \texttt{CampusStateService} (\texttt{signal}, \texttt{computed}, \texttt{effect}), \texttt{DashboardComponent}.
+  \item \textbf{Étudiant 2 — Catalogue, Composants imbriqués, Pipes \& Directive :} \texttt{NavbarComponent}, \texttt{SkillListComponent} (recherche RxJS \texttt{debounceTime} + filtres \texttt{[(ngModel)]}), \texttt{SkillCardComponent} (\texttt{@Input/@Output}), \texttt{RatingStarsPipe}, \texttt{TruncatePipe}, \texttt{StatusBadgeDirective}.
+  \item \textbf{Étudiant 3 — Formulaires, Demandes pair-à-pair \& Avis :} \texttt{SkillFormComponent} (Reactive Forms + validateurs), \texttt{SkillDetailComponent} (\texttt{switchMap}, masquage \texttt{isOwner}), \texttt{MyRequestsComponent}, \texttt{RequestsManagerComponent} (\texttt{/received-requests}), \texttt{ReviewSectionComponent} (\texttt{[(ngModel)]}).
+\end{itemize}
+
+\subsection{12 questions probables du jury et réponses courtes}
 \begin{enumerate}[leftmargin=1.5em]
-  \setcounter{enumi}{12}
-  \item \textbf{Pourquoi ajouter des Guards si les boutons sont déjà masqués dans la Navbar ?} Parce qu'un utilisateur peut taper directement l'URL (ex. \texttt{/admin/requests}) dans la barre d'adresse ; le Guard bloque la navigation avant même le chargement du composant.
-  \item \textbf{Pourquoi vérifier aussi les permissions dans les Services ?} Pour garantir qu'aucune logique métier ne puisse contourner les règles d'autorisation (défense en profondeur : UI + Guards + Services).
-  \item \textbf{Comment savez-vous qu'une compétence appartient à Ahmed ?} Grâce au champ \texttt{userId} comparé à \texttt{auth.currentUser()?.id} dans \texttt{canManageSkill()} et dans \texttt{SkillService}.
+  \item \textbf{Pourquoi n'y a-t-il pas de \texttt{AppModule} ?} L'application utilise les composants \textit{Standalone} démarrés par \texttt{bootstrapApplication()} et configurés dans \texttt{app.config.ts}.
+  \item \textbf{Pourquoi injecter via \texttt{constructor()} plutôt qu'\texttt{inject()} ?} L'injection par constructeur est la syntaxe standard vue en cours dans tous les composants et services ; \texttt{inject()} n'est gardé que dans le guard fonctionnel \texttt{authGuard}.
+  \item \textbf{Comment la Navbar connaît-elle immédiatement le nombre de demandes reçues en attente ?} Elle lit \texttt{state.pendingRequestsCount()}, un \texttt{computed()} basé sur le signal \texttt{receivedRequests} de \texttt{CampusStateService}.
+  \item \textbf{Quelle différence entre \texttt{signal()}, \texttt{computed()} et \texttt{effect()} ?} \texttt{signal()} stocke un état modifiable (\texttt{set}/\texttt{update}) ; \texttt{computed()} calcule une valeur dérivée en lecture seule ; \texttt{effect()} exécute un effet secondaire (journalisation) lorsqu'un signal change.
+  \item \textbf{Pourquoi utiliser des Signals locaux dans les pages en Angular 22 ?} En mode Zoneless (sans \texttt{zone.js}), mettre à jour un \texttt{signal()} dans un callback HTTP déclenche automatiquement la détection de changement sans recourir à \texttt{ChangeDetectorRef}.
+  \item \textbf{Pourquoi utiliser \texttt{debounceTime(300)}, \texttt{switchMap()} et \texttt{catchError(() => of([]))} sur la recherche ?} Pour attendre 300 ms avant de requêter, annuler la requête précédente si l'utilisateur retape, et garder l'Observable actif même en cas d'erreur réseau.
+  \item \textbf{Comment distingue-t-on les demandes envoyées et reçues entre étudiants ?} Chaque \texttt{SessionRequest} porte deux identifiants : \texttt{userId} (l'étudiant demandeur, affiché dans \texttt{/my-requests}) et \texttt{mentorId} (le créateur de la compétence, affiché dans \texttt{/received-requests}).
+  \item \textbf{Comment empêchez-vous qu'un mentor réserve sa propre compétence ou deux étudiants le même jour ?} L'interface masque le formulaire de demande si \texttt{isOwner} est vrai (et \texttt{addRequest()} refuse \texttt{mentorId === user.id}) ; \texttt{checkAvailability()} vérifie qu'il n'existe aucune demande non refusée pour cette date, enchaîné par \texttt{switchMap}.
+  \item \textbf{Comment garantissez-vous qu'un avis ne soit posté qu'après une séance terminée ?} Double contrôle : \texttt{!isOwner \&\& hasCompletedSession} dans \texttt{SkillDetailComponent} et vérification côté \texttt{ReviewService.addReview()} via \texttt{switchMap} avant le \texttt{POST}.
+  \item \textbf{Où sont utilisés \texttt{Reactive Forms} et \texttt{[(ngModel)]} ?} Les \texttt{Reactive Forms} gèrent \texttt{Login}, \texttt{SkillForm} et la demande de séance ; \texttt{[(ngModel)]} (\texttt{FormsModule}) gère le formulaire d'avis (\texttt{ReviewSectionComponent}) et les filtres catégorie/niveau (\texttt{SkillListComponent}).
+  \item \textbf{Comment fonctionne la directive \texttt{appStatusBadge} ?} C'est une directive d'attribut appliquée directement sur les badges (\texttt{<span [appStatusBadge]="req.status">}) qui injecte les classes Tailwind via \texttt{@HostBinding('class')}.
+  \item \textbf{Que vérifient les 10 tests Vitest ?} Le formatage des pipes (\texttt{RatingStarsPipe}, \texttt{TruncatePipe}), les compteurs \texttt{computed()} de \texttt{CampusStateService}, \texttt{multipleOfFifteenValidator}, l'affichage conditionnel de la Navbar (\texttt{App}), \texttt{authGuard} et les règles propriétaire/mentor.
 \end{enumerate}
 
 \end{document}

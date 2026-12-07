@@ -2,7 +2,7 @@
 
 # CampusSkill
 
-**Plateforme universitaire d'échange de compétences et de mentorat entre étudiants**
+**Plateforme universitaire pair-à-pair d'échange de compétences et de mentorat entre étudiants**
 
 ![Angular 22](https://img.shields.io/badge/Angular-22_Standalone-DD0031?style=flat-square&logo=angular&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript&logoColor=white)
@@ -15,51 +15,55 @@
 
 ---
 
-**CampusSkill** est une application Web SPA développée en **Angular 22 Standalone (Zoneless)** permettant aux étudiants d'un campus de publier leurs compétences, de rechercher des mentors par catégorie et niveau, de réserver des séances avec contrôle de disponibilité, de gérer le cycle de validation des demandes et d'évaluer les séances terminées, avec contrôle d'accès par rôles (**Étudiant** / **Administrateur**).
+**CampusSkill** est une application Web SPA développée en **Angular 22 Standalone (Zoneless)** reposant sur un fonctionnement **pair-à-pair entre étudiants** : chaque étudiant peut publier ses compétences en tant que mentor, rechercher des mentors par catégorie et niveau, réserver des séances avec contrôle de disponibilité, traiter les demandes reçues sur ses propres compétences (**Valider**, **Refuser**, **Terminer**), suivre ses demandes envoyées et évaluer les séances terminées.
 
 ---
 
 ## Aperçu de l'interface
 
-| Connexion (RBAC) | Tableau de bord |
+| Connexion étudiant | Tableau de bord |
 | :---: | :---: |
 | ![Page de connexion CampusSkill](docs/screenshots/login.png) | ![Tableau de bord CampusSkill](docs/screenshots/dashboard.png) |
 
-| Catalogue des compétences (vue Étudiant) | Gestion des demandes (vue Administrateur) |
+| Catalogue des compétences | Demandes reçues (espace mentor) |
 | :---: | :---: |
-| ![Catalogue CampusSkill](docs/screenshots/skills.png) | ![Gestion des demandes CampusSkill](docs/screenshots/requests.png) |
+| ![Catalogue CampusSkill](docs/screenshots/skills.png) | ![Demandes reçues CampusSkill](docs/screenshots/requests.png) |
 
 ---
 
-## Fonctionnalités et contrôle d'accès (RBAC)
+## Fonctionnalités et contrôle d'accès (Pair-à-Pair)
 
-L'application applique la **défense en profondeur** sur trois niveaux : masquage conditionnel dans l'UI, protection des routes via Guards fonctionnels (`authGuard`, `roleGuard`) et vérification stricte dans les services HTTP.
+Toutes les routes applicatives sont protégées par le guard fonctionnel `authGuard` ([auth.guard.ts](src/app/guards/auth.guard.ts)), complété par des contrôles de propriété dans l'interface et les services HTTP :
 
-| Fonctionnalité / Route | Étudiant | Administrateur | Contrôle appliqué |
-| :--- | :---: | :---: | :--- |
-| Connexion (`/login`) | Oui | Oui | Formulaire réactif + JSON Server |
-| Tableau de bord (`/dashboard`) | Vue personnelle | Vue globale | `authGuard` + Signals |
-| Catalogue & fiche (`/skills`, `/skills/:id`) | Lecture + recherche | Lecture + recherche | `authGuard` + RxJS `debounceTime` |
-| Proposer une compétence (`/skills/new`) | Oui | Oui | `authGuard` + `roleGuard` |
-| Modifier / Supprimer une compétence (`/skills/edit/:id`) | **Propriétaire uniquement (`userId`)** | **Toutes** | `canManageSkill()` + `SkillService` |
-| Demander une séance (fiche compétence) | Oui | Oui | Contrôle créneau `checkAvailability()` |
-| Suivre ses demandes (`/my-requests`) | **Ses demandes (`userId`)** | Redirigé (`403`) | `roleGuard(['student'])` + `getMyRequests()` |
-| Accepter / Refuser / Clôturer (`/admin/requests`) | Non (`403`) | **Oui** | `roleGuard(['admin'])` + `SessionRequestService` |
-| Publier un avis (séance `Terminée`) | Oui | Oui | `ReviewService` (`switchMap` sur `Terminée`) |
-| Modérer / Supprimer les avis (`/admin/reviews`) | Non (`403`) | **Oui** | `roleGuard(['admin'])` + `ReviewService` |
+| Fonctionnalité / Route | Règle d'accès | Contrôle appliqué |
+| :--- | :--- | :--- |
+| Connexion (`/login`) | Publique | Formulaire réactif + JSON Server |
+| Tableau de bord (`/dashboard`) | Tout étudiant connecté | `authGuard` + Signals (`skills`, `sentRequests`, `receivedRequests`) |
+| Catalogue & fiche (`/skills`, `/skills/:id`) | Tout étudiant connecté | `authGuard` + recherche RxJS (`debounceTime`) + filtres `[(ngModel)]` |
+| Proposer une compétence (`/skills/new`) | Tout étudiant connecté | `authGuard` + Reactive Form + validateurs personnalisés |
+| Modifier / Supprimer (`/skills/edit/:id`) | **Propriétaire uniquement (`skill.userId === user.id`)** | `canManageSkill()` dans [AuthService](src/app/services/auth.service.ts) + redirection `/skills` |
+| Demander une séance (`/skills/:id`) | Étudiants **autres que le mentor propriétaire** | Masqué si `isOwner`, contrôle créneau `checkAvailability()` + `switchMap` |
+| Mes demandes envoyées (`/my-requests`) | **Demandes créées par l'étudiant (`userId`)** | `authGuard` + `getMyRequests()` |
+| Demandes reçues (`/received-requests`) | **Demandes adressées au mentor (`mentorId`)** | `authGuard` + `getReceivedRequests()` (**Valider**, **Refuser**, **Terminer**, **Supprimer**) |
+| Publier un avis (`/skills/:id`) | Étudiant ayant une séance **`Terminée`** (hors mentor propriétaire) | `!isOwner && hasCompletedSession` + `ReviewService.addReview()` (`switchMap`) |
 
 ---
 
 ## Stack technique et concepts Angular utilisés
 
 - **Angular 22 Standalone & Zoneless** : `bootstrapApplication()` dans [main.ts](src/main.ts), providers fonctionnels (`provideRouter`, `provideHttpClient`, locale `fr-FR`) dans [app.config.ts](src/app/app.config.ts), zéro `NgModule`.
-- **Angular Signals** : état partagé centralisé dans [CampusStateService](src/app/services/campus-state.service.ts) et [AuthService](src/app/services/auth.service.ts) (`signal()`, `computed()`, `set()`, `update()`).
-- **RxJS** : recherche temps réel (`valueChanges`, `debounceTime(300)`, `distinctUntilChanged()`, `switchMap()`), chargements parallèles (`forkJoin()`) et gestion d'erreurs centralisée (`catchError()`).
+- **Injection de dépendances classique** : `constructor(...)` dans tous les composants et services (`@Injectable({ providedIn: 'root' })`) ; `inject()` est utilisé uniquement dans le guard fonctionnel [authGuard](src/app/guards/auth.guard.ts).
+- **Angular Signals** : état partagé centralisé dans [CampusStateService](src/app/services/campus-state.service.ts) et [AuthService](src/app/services/auth.service.ts) avec `signal()`, `computed()`, `set()`, `update()` et `effect()`, plus Signals locaux dans les composants pour les retours HTTP asynchrones (mode Zoneless).
+- **RxJS simple** :
+  - Recherche temps réel dans [SkillListComponent](src/app/pages/skill-list/skill-list.component.ts) (`valueChanges`, `debounceTime(300)`, `switchMap()`, `catchError(() => of([]))`).
+  - Chaînage `checkAvailability()` $\rightarrow$ `addRequest()` via `switchMap()` dans [SkillDetailComponent](src/app/pages/skill-detail/skill-detail.component.ts).
+  - Opérateurs `pipe()`, `tap()`, `map()`, `switchMap()` et `catchError()` dans les services HTTP.
 - **Formulaires & Validations** :
   - **Reactive Forms** (`FormGroup`, `FormControl`, `Validators`) + validateurs personnalisés (`noBlankTextValidator`, `multipleOfFifteenValidator`, `futureOrTodayDateValidator`).
-  - **Template-Driven Forms** (`FormsModule`, `[(ngModel)]`) dans le composant imbriqué [ReviewSectionComponent](src/app/pages/review-section/review-section.component.ts).
-- **Control Flow moderne** : `@if` / `@else`, `@for (...; track ...)` et `@switch`.
-- **Pipes & Directive** : [RatingStarsPipe](src/app/pipes/rating-stars.pipe.ts) (`★★★★☆ (4/5)`), [TruncatePipe](src/app/pipes/truncate.pipe.ts), pipes natifs (`DatePipe`, `UpperCasePipe`, `TitleCasePipe`, `DecimalPipe`) et directive [StatusBadgeDirective](src/app/directives/status-badge.directive.ts) (`[appStatusBadge]`).
+  - **Template-Driven Forms** (`FormsModule`, `[(ngModel)]`) dans [ReviewSectionComponent](src/app/shared/components/review-section/review-section.component.ts) et les filtres de [SkillListComponent](src/app/pages/skill-list/skill-list.component.ts).
+- **Composants imbriqués** : `@Input()` et `@Output() ... = new EventEmitter()` dans [SkillCardComponent](src/app/shared/components/skill-card/skill-card.component.ts), [ReviewSectionComponent](src/app/shared/components/review-section/review-section.component.ts) et [ConfirmDialogComponent](src/app/shared/components/confirm-dialog/confirm-dialog.component.ts).
+- **Control Flow moderne** : `@if` / `@else` et `@for (...; track ...)`.
+- **Pipes & Directive** : [RatingStarsPipe](src/app/pipes/rating-stars.pipe.ts) (`★★★★☆ (4/5)`), [TruncatePipe](src/app/pipes/truncate.pipe.ts), pipes natifs (`DatePipe`, `UpperCasePipe`, `TitleCasePipe`, `DecimalPipe`) et directive [StatusBadgeDirective](src/app/directives/status-badge.directive.ts) (`[appStatusBadge]`) appliquée directement dans les templates.
 - **Design** : Tailwind CSS v4 (Indigo `#4F46E5`, Émeraude `#10B981`, Slate `#F8FAFC`), typographie `Geist` avec `tabular-nums`, responsive desktop/tablette/mobile.
 
 ---
@@ -67,23 +71,25 @@ L'application applique la **défense en profondeur** sur trois niveaux : masquag
 ## Architecture du projet
 
 ```text
-projet_front/
+campusSkill/
 ├── db.json                              # Données JSON Server (users, skills, sessionRequests, reviews)
 ├── docs/screenshots/                    # Captures d'écran utilisées dans ce README
 ├── report/
-│   ├── guide_technique_campusskill.pdf  # Guide technique complet & justifications (LaTeX)
-│   └── presentation_campusskill.pdf     # Diaporama de soutenance Beamer 16:9 (LaTeX)
+│   ├── guide_technique_campusskill.tex  # Source LaTeX du guide technique complet
+│   ├── guide_technique_campusskill.pdf  # Guide technique compilé
+│   ├── presentation_campusskill.tex     # Source LaTeX du diaporama Beamer 16:9
+│   └── presentation_campusskill.pdf     # Diaporama de soutenance compilé
 └── src/app/
     ├── app.component.ts / .html         # Layout principal, toast global, RouterOutlet
     ├── app.config.ts                    # Configuration Standalone + HttpClient + locale fr-FR
-    ├── app.routes.ts                    # Routes protégées par authGuard & roleGuard
-    ├── guards/                          # auth.guard.ts, role.guard.ts
+    ├── app.routes.ts                    # Routes protégées par authGuard
+    ├── guards/                          # auth.guard.ts
     ├── models/                          # user.model.ts, skill.model.ts, session-request.model.ts, review.model.ts
     ├── services/                        # auth.service.ts, skill.service.ts, session-request.service.ts, review.service.ts, campus-state.service.ts
     ├── pipes/                           # rating-stars.pipe.ts, truncate.pipe.ts
     ├── directives/                      # status-badge.directive.ts
-    ├── shared/components/               # navbar/, skill-card/, status-badge/, confirm-dialog/
-    └── pages/                           # login/, dashboard/, skill-list/, skill-detail/, skill-form/, my-requests/, requests-manager/, admin-reviews/, review-section/, unauthorized/, not-found/
+    ├── shared/components/               # navbar/, skill-card/, review-section/, confirm-dialog/
+    └── pages/                           # login/, dashboard/, skill-list/, skill-detail/, skill-form/, my-requests/, requests-manager/, not-found/
 ```
 
 ---
@@ -114,12 +120,13 @@ npm start
 
 Ouvrir ensuite **`http://localhost:4200`** dans le navigateur.
 
-### Comptes de test (`db.json`)
+### Comptes étudiants de démonstration (`db.json`)
 
-| Rôle | Nom | Email | Mot de passe |
-| :--- | :--- | :--- | :--- |
-| **Étudiant** | Ahmed Ben Ali | `student@campus.tn` | `123456` |
-| **Administrateur** | Administrateur | `admin@campus.tn` | `123456` |
+| Étudiant | Nom | Email | Mot de passe | Compétences proposées |
+| :--- | :--- | :--- | :--- | :--- |
+| **Étudiant 1** | Ahmed Ben Ali | `ahmed@campus.tn` | `123456` | Angular & TypeScript Moderne, Algorithmique & Python |
+| **Étudiant 2** | Inès Mansouri | `ines@campus.tn` | `123456` | Prototypage UI/UX sur Figma, Anglais technique & TOEIC, Algèbre linéaire |
+| **Étudiant 3** | Mehdi Trabelsi | `mehdi@campus.tn` | `123456` | Java Orienté Objet, Excel avancé, Allemand Erasmus |
 
 ---
 
@@ -129,7 +136,7 @@ Ouvrir ensuite **`http://localhost:4200`** dans le navigateur.
 # Compilation de production
 npm run build
 
-# Exécution des tests unitaires (Vitest — 10 tests : Pipes, Signals, Validateurs, Guards & RBAC)
+# Exécution des tests unitaires (Vitest — 10 tests : Pipes, Signals, Validateurs, authGuard & règles pair-à-pair)
 npm test -- --watch=false
 ```
 
@@ -137,8 +144,8 @@ npm test -- --watch=false
 
 ## Documentation et supports de soutenance
 
-- [Guide technique & justifications des choix (PDF)](report/guide_technique_campusskill.pdf) — comparatifs architecturaux, explication couche par couche et questions/réponses de soutenance.
-- [Présentation Beamer 16:9 (PDF)](report/presentation_campusskill.pdf) — 13 diapositives prêtes pour la soutenance.
+- [Guide technique & justifications des choix (LaTeX)](report/guide_technique_campusskill.tex) · [PDF](report/guide_technique_campusskill.pdf) — comparatifs architecturaux, explication couche par couche et questions/réponses de soutenance.
+- [Présentation Beamer 16:9 (LaTeX)](report/presentation_campusskill.tex) · [PDF](report/presentation_campusskill.pdf) — 13 diapositives prêtes pour la soutenance.
 
 ---
 
