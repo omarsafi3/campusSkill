@@ -5,19 +5,16 @@ import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, provideRouter } f
 import { firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { authGuard } from '../guards/auth.guard';
-import { roleGuard } from '../guards/role.guard';
 import { AuthService } from './auth.service';
-import { ReviewService } from './review.service';
 import { SessionRequestService } from './session-request.service';
 
-describe('CampusSkill — RBAC (Guards, Permissions et Services)', () => {
+describe('CampusSkill — Contrôle d’accès Pair-à-Pair (authGuard, Propriétaire & Mentor)', () => {
   let injector: EnvironmentInjector;
   let auth: AuthService;
   let requestService: SessionRequestService;
-  let reviewService: ReviewService;
 
   const dummyRoute = {} as ActivatedRouteSnapshot;
-  const dummyState = { url: '/admin/requests' } as RouterStateSnapshot;
+  const dummyState = { url: '/received-requests' } as RouterStateSnapshot;
 
   beforeEach(() => {
     localStorage.clear();
@@ -27,7 +24,6 @@ describe('CampusSkill — RBAC (Guards, Permissions et Services)', () => {
     injector = TestBed.inject(EnvironmentInjector);
     auth = TestBed.inject(AuthService);
     requestService = TestBed.inject(SessionRequestService);
-    reviewService = TestBed.inject(ReviewService);
   });
 
   it('authGuard redirige vers /login si déconnecté et autorise si connecté', () => {
@@ -38,66 +34,59 @@ describe('CampusSkill — RBAC (Guards, Permissions et Services)', () => {
     auth.currentUser.set({
       id: 1,
       name: 'Ahmed Ben Ali',
-      email: 'student@campus.tn',
-      role: 'student',
+      email: 'ahmed@campus.tn',
     });
     const allowed = runInInjectionContext(injector, () => authGuard(dummyRoute, dummyState));
     expect(allowed).toBe(true);
   });
 
-  it('roleGuard bloque un étudiant sur une route admin et autorise un admin', () => {
+  it('canManageSkill autorise uniquement l’étudiant créateur de la compétence', () => {
     auth.currentUser.set({
       id: 1,
       name: 'Ahmed Ben Ali',
-      email: 'student@campus.tn',
-      role: 'student',
-    });
-    const adminGuard = roleGuard(['admin']);
-    const denied = runInInjectionContext(injector, () => adminGuard(dummyRoute, dummyState));
-    expect(denied instanceof UrlTree).toBe(true);
-    expect((denied as UrlTree).toString()).toBe('/unauthorized');
-
-    auth.currentUser.set({
-      id: 2,
-      name: 'Administrateur',
-      email: 'admin@campus.tn',
-      role: 'admin',
-    });
-    const allowed = runInInjectionContext(injector, () => adminGuard(dummyRoute, dummyState));
-    expect(allowed).toBe(true);
-  });
-
-  it('canManageSkill autorise uniquement le propriétaire étudiant ou un administrateur', () => {
-    auth.currentUser.set({
-      id: 1,
-      name: 'Ahmed Ben Ali',
-      email: 'student@campus.tn',
-      role: 'student',
+      email: 'ahmed@campus.tn',
     });
     expect(auth.canManageSkill({ userId: 1 })).toBe(true);
-    expect(auth.canManageSkill({ userId: 3 })).toBe(false);
-
-    auth.currentUser.set({
-      id: 2,
-      name: 'Administrateur',
-      email: 'admin@campus.tn',
-      role: 'admin',
-    });
-    expect(auth.canManageSkill({ userId: 3 })).toBe(true);
+    expect(auth.canManageSkill({ userId: 2 })).toBe(false);
   });
 
-  it('les services rejettent les actions admin si un étudiant les appelle directement', async () => {
+  it('canManageReceivedRequest autorise uniquement le mentor propriétaire', () => {
+    auth.currentUser.set({
+      id: 2,
+      name: 'Inès Mansouri',
+      email: 'ines@campus.tn',
+    });
+    expect(auth.canManageReceivedRequest({ mentorId: 2 })).toBe(true);
+    expect(auth.canManageReceivedRequest({ mentorId: 1 })).toBe(false);
+  });
+
+  it('SessionRequestService bloque la demande sur sa propre compétence et exige une connexion', async () => {
+    await expect(firstValueFrom(requestService.getMyRequests())).rejects.toThrow(/Accès refusé/);
+    await expect(firstValueFrom(requestService.getReceivedRequests())).rejects.toThrow(
+      /Accès refusé/,
+    );
+
     auth.currentUser.set({
       id: 1,
       name: 'Ahmed Ben Ali',
-      email: 'student@campus.tn',
-      role: 'student',
+      email: 'ahmed@campus.tn',
     });
 
-    await expect(firstValueFrom(requestService.getRequests())).rejects.toThrow(/Accès refusé/);
     await expect(
-      firstValueFrom(requestService.updateRequestStatus(1, 'Validée')),
-    ).rejects.toThrow(/Accès refusé/);
-    await expect(firstValueFrom(reviewService.deleteReview(1))).rejects.toThrow(/Accès refusé/);
+      firstValueFrom(
+        requestService.addRequest({
+          userId: 1,
+          mentorId: 1,
+          skillId: 1,
+          skillTitle: 'Angular & TypeScript Moderne',
+          studentName: 'Ahmed Ben Ali',
+          studentEmail: 'ahmed@campus.tn',
+          preferredDate: '2026-12-20',
+          message: 'Test auto-demande interdite.',
+          status: 'En attente',
+          createdAt: '2026-12-07',
+        }),
+      ),
+    ).rejects.toThrow(/Action refusée/);
   });
 });

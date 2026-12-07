@@ -1,9 +1,9 @@
 <section class="space-y-6">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Mes demandes de séances</h1>
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Mes demandes envoyées</h1>
       <p class="mt-1 text-sm text-slate-600">
-        Suivez vos demandes envoyées et publiez un avis dès qu'une séance est terminée.
+        Suivez vos demandes envoyées aux mentors et publiez un avis dès qu'une séance est terminée.
       </p>
     </div>
 
@@ -20,10 +20,10 @@
     <nav class="-mb-px flex gap-5 overflow-x-auto" aria-label="Filtrer mes demandes">
       <button
         type="button"
-        (click)="selectedStatus.set('ALL')"
+        (click)="selectedStatus = 'ALL'"
         class="shrink-0 border-b-2 py-2.5 text-sm whitespace-nowrap transition-colors"
         [class]="
-          selectedStatus() === 'ALL'
+          selectedStatus === 'ALL'
             ? 'border-[#4F46E5] font-medium text-slate-900'
             : 'border-transparent text-slate-600 hover:text-slate-900'
         "
@@ -35,10 +35,10 @@
       @for (st of statuses; track st) {
         <button
           type="button"
-          (click)="selectedStatus.set(st)"
+          (click)="selectedStatus = st"
           class="shrink-0 border-b-2 py-2.5 text-sm whitespace-nowrap transition-colors"
           [class]="
-            selectedStatus() === st
+            selectedStatus === st
               ? 'border-[#4F46E5] font-medium text-slate-900'
               : 'border-transparent text-slate-600 hover:text-slate-900'
           "
@@ -61,13 +61,13 @@
         Réessayer
       </button>
     </div>
-  } @else if (loading() && state.requests().length === 0) {
+  } @else if (loading() && state.sentRequests().length === 0) {
     <div class="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
       @for (row of [1, 2, 3]; track row) {
         <div class="h-12 rounded bg-slate-100"></div>
       }
     </div>
-  } @else if (filteredRequests().length === 0) {
+  } @else if (filteredRequests.length === 0) {
     <div class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
       <p class="text-base font-medium text-slate-900">Aucune demande trouvée</p>
       <p class="mt-1 text-sm text-slate-600">
@@ -88,7 +88,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
-          @for (req of filteredRequests(); track req.id) {
+          @for (req of filteredRequests; track req.id) {
             <tr class="align-top hover:bg-slate-50/60">
               <td class="px-4 py-3.5 font-medium text-slate-900">
                 <a [routerLink]="['/skills', req.skillId]" class="text-[#4F46E5] hover:underline">
@@ -102,7 +102,7 @@
                 {{ req.preferredDate | date: 'd MMM y' }}
               </td>
               <td class="px-4 py-3.5">
-                <app-status-badge [status]="req.status" />
+                <span [appStatusBadge]="req.status">{{ req.status }}</span>
               </td>
               <td class="px-4 py-3.5 text-right whitespace-nowrap">
                 @if (req.status === 'Terminée') {
@@ -129,13 +129,13 @@
 
     <!-- Cartes mobile -->
     <div class="space-y-3 md:hidden">
-      @for (req of filteredRequests(); track req.id) {
+      @for (req of filteredRequests; track req.id) {
         <article class="rounded-lg border border-slate-200 bg-white p-4">
           <div class="flex items-start justify-between gap-2">
             <a [routerLink]="['/skills', req.skillId]" class="text-sm font-semibold text-[#4F46E5]">
               {{ req.skillTitle }}
             </a>
-            <app-status-badge [status]="req.status" />
+            <span [appStatusBadge]="req.status">{{ req.status }}</span>
           </div>
           <p class="num mt-1 text-xs text-slate-600">
             Souhaitée le {{ req.preferredDate | date: 'd MMM y' }}

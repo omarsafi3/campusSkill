@@ -1,11 +1,9 @@
 <section class="space-y-6">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">
-        Gestion des demandes
-      </h1>
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Demandes reçues</h1>
       <p class="mt-1 text-sm text-slate-600">
-        Acceptez, refusez ou clôturez les demandes de mentorat pour activer les évaluations.
+        Validez, refusez ou terminez les demandes reçues sur vos propres compétences.
       </p>
     </div>
 
@@ -22,10 +20,10 @@
     <nav class="-mb-px flex gap-5 overflow-x-auto" aria-label="Filtrer par statut">
       <button
         type="button"
-        (click)="selectedStatus.set('ALL')"
+        (click)="selectedStatus = 'ALL'"
         class="shrink-0 border-b-2 py-2.5 text-sm whitespace-nowrap transition-colors"
         [class]="
-          selectedStatus() === 'ALL'
+          selectedStatus === 'ALL'
             ? 'border-[#4F46E5] font-medium text-slate-900'
             : 'border-transparent text-slate-600 hover:text-slate-900'
         "
@@ -37,10 +35,10 @@
       @for (st of statuses; track st) {
         <button
           type="button"
-          (click)="selectedStatus.set(st)"
+          (click)="selectedStatus = st"
           class="shrink-0 border-b-2 py-2.5 text-sm whitespace-nowrap transition-colors"
           [class]="
-            selectedStatus() === st
+            selectedStatus === st
               ? 'border-[#4F46E5] font-medium text-slate-900'
               : 'border-transparent text-slate-600 hover:text-slate-900'
           "
@@ -64,17 +62,17 @@
         Réessayer
       </button>
     </div>
-  } @else if (loading() && state.requests().length === 0) {
+  } @else if (loading() && state.receivedRequests().length === 0) {
     <div class="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
       @for (row of [1, 2, 3, 4]; track row) {
         <div class="h-12 rounded bg-slate-100"></div>
       }
     </div>
-  } @else if (filteredRequests().length === 0) {
+  } @else if (filteredRequests.length === 0) {
     <div class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-      <p class="text-base font-medium text-slate-900">Aucune demande dans cette catégorie</p>
+      <p class="text-base font-medium text-slate-900">Aucune demande reçue dans cette catégorie</p>
       <p class="mt-1 text-sm text-slate-600">
-        Les nouvelles demandes soumises depuis le catalogue apparaîtront ici.
+        Les demandes envoyées par d'autres étudiants sur vos compétences apparaîtront ici.
       </p>
     </div>
   } @else {
@@ -83,7 +81,7 @@
       <table class="w-full border-collapse text-left text-sm">
         <thead>
           <tr class="border-b border-slate-200 text-xs font-medium text-slate-600">
-            <th class="px-4 py-3">Étudiant</th>
+            <th class="px-4 py-3">Étudiant demandeur</th>
             <th class="px-4 py-3">Compétence & objectif</th>
             <th class="px-4 py-3">Date souhaitée</th>
             <th class="px-4 py-3">Statut</th>
@@ -91,7 +89,7 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
-          @for (req of filteredRequests(); track req.id) {
+          @for (req of filteredRequests; track req.id) {
             <tr class="align-top hover:bg-slate-50/60">
               <td class="px-4 py-3.5">
                 <p class="font-medium text-slate-900">{{ req.studentName | titlecase }}</p>
@@ -113,7 +111,7 @@
               </td>
 
               <td class="px-4 py-3.5">
-                <app-status-badge [status]="req.status" />
+                <span [appStatusBadge]="req.status">{{ req.status }}</span>
               </td>
 
               <td class="px-4 py-3.5 text-right whitespace-nowrap">
@@ -125,7 +123,7 @@
                       (click)="changeStatus(req, 'Validée')"
                       class="rounded border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
                     >
-                      Accepter
+                      Valider
                     </button>
                     <button
                       type="button"
@@ -142,7 +140,7 @@
                       (click)="changeStatus(req, 'Terminée')"
                       class="rounded border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-800 hover:bg-sky-100 disabled:opacity-50"
                     >
-                      Marquer terminée
+                      Terminer
                     </button>
                   }
 
@@ -163,14 +161,14 @@
 
     <!-- Vue cartes mobile (< md) -->
     <div class="space-y-3 md:hidden">
-      @for (req of filteredRequests(); track req.id) {
+      @for (req of filteredRequests; track req.id) {
         <article class="rounded-lg border border-slate-200 bg-white p-4">
           <div class="flex items-start justify-between gap-2">
             <div>
               <p class="text-sm font-semibold text-slate-900">{{ req.studentName | titlecase }}</p>
               <p class="text-xs text-slate-600">{{ req.studentEmail }}</p>
             </div>
-            <app-status-badge [status]="req.status" />
+            <span [appStatusBadge]="req.status">{{ req.status }}</span>
           </div>
 
           <div class="mt-3">
@@ -195,7 +193,7 @@
                 (click)="changeStatus(req, 'Validée')"
                 class="rounded border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800"
               >
-                Accepter
+                Valider
               </button>
               <button
                 type="button"
@@ -212,7 +210,7 @@
                 (click)="changeStatus(req, 'Terminée')"
                 class="rounded border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-800"
               >
-                Marquer terminée
+                Terminer
               </button>
             }
 
@@ -231,13 +229,13 @@
 </section>
 
 <app-confirm-dialog
-  [open]="requestToDelete() !== null"
+  [open]="requestToDelete !== null"
   title="Supprimer cette demande ?"
   [message]="
     'La demande de ' +
-    (requestToDelete()?.studentName ?? '') +
+    (requestToDelete?.studentName ?? '') +
     ' pour « ' +
-    (requestToDelete()?.skillTitle ?? '') +
+    (requestToDelete?.skillTitle ?? '') +
     ' » sera supprimée.'
   "
   (confirmed)="confirmDelete()"

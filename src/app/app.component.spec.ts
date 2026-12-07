@@ -27,8 +27,7 @@ describe('App', () => {
     auth.currentUser.set({
       id: 1,
       name: 'Ahmed Ben Ali',
-      email: 'student@campus.tn',
-      role: 'student',
+      email: 'ahmed@campus.tn',
     });
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('header')?.textContent).toContain(

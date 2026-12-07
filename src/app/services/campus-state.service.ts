@@ -1,19 +1,18 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { Skill } from '../models/skill.model';
+import { Injectable, computed, effect, signal } from '@angular/core';
 import { SessionRequest } from '../models/session-request.model';
+import { Skill } from '../models/skill.model';
 
 export interface CampusNotification {
   type: 'success' | 'error' | 'info';
   message: string;
 }
 
-// État global partagé par toute l'application via Angular Signals (sans duplication ni effect)
+// État global partagé par toute l'application via Angular Signals
 @Injectable({ providedIn: 'root' })
 export class CampusStateService {
   readonly skills = signal<Skill[]>([]);
-  readonly requests = signal<SessionRequest[]>([]);
-  readonly loading = signal(false);
-  readonly error = signal<string | null>(null);
+  readonly sentRequests = signal<SessionRequest[]>([]);
+  readonly receivedRequests = signal<SessionRequest[]>([]);
   readonly notification = signal<CampusNotification | null>(null);
 
   // Compteurs dérivés automatiquement avec computed()
@@ -21,14 +20,27 @@ export class CampusStateService {
   readonly availableSkillsCount = computed(
     () => this.skills().filter((skill) => skill.available).length,
   );
+  // Nombre de demandes en attente reçues par le mentor connecté (affiché dans la Navbar)
   readonly pendingRequestsCount = computed(
-    () => this.requests().filter((req) => req.status === 'En attente').length,
+    () => this.receivedRequests().filter((req) => req.status === 'En attente').length,
   );
   readonly validatedRequestsCount = computed(
-    () => this.requests().filter((req) => req.status === 'Validée').length,
+    () => this.receivedRequests().filter((req) => req.status === 'Validée').length,
+  );
+  readonly sentPendingRequestsCount = computed(
+    () => this.sentRequests().filter((req) => req.status === 'En attente').length,
   );
 
   private notificationTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    // Suivi simple des compteurs partagés avec effect()
+    effect(() => {
+      console.log(
+        `[CampusState] ${this.totalSkillsCount()} compétence(s), ${this.pendingRequestsCount()} demande(s) reçue(s) en attente`,
+      );
+    });
+  }
 
   setSkills(skills: Skill[]): void {
     this.skills.set(skills);
@@ -48,22 +60,26 @@ export class CampusStateService {
     this.skills.update((list) => list.filter((item) => item.id !== id));
   }
 
-  setRequests(requests: SessionRequest[]): void {
-    this.requests.set(requests);
+  setSentRequests(requests: SessionRequest[]): void {
+    this.sentRequests.set(requests);
   }
 
-  addRequest(request: SessionRequest): void {
-    this.requests.update((list) => [...list, request]);
+  addSentRequest(request: SessionRequest): void {
+    this.sentRequests.update((list) => [...list, request]);
   }
 
-  updateRequest(updated: SessionRequest): void {
-    this.requests.update((list) =>
+  setReceivedRequests(requests: SessionRequest[]): void {
+    this.receivedRequests.set(requests);
+  }
+
+  updateReceivedRequest(updated: SessionRequest): void {
+    this.receivedRequests.update((list) =>
       list.map((item) => (item.id === updated.id ? updated : item)),
     );
   }
 
-  removeRequest(id: number): void {
-    this.requests.update((list) => list.filter((item) => item.id !== id));
+  removeReceivedRequest(id: number): void {
+    this.receivedRequests.update((list) => list.filter((item) => item.id !== id));
   }
 
   notify(message: string, type: CampusNotification['type'] = 'success'): void {
@@ -88,8 +104,7 @@ export class CampusStateService {
   // Réinitialise les données en mémoire lors de la déconnexion
   clear(): void {
     this.skills.set([]);
-    this.requests.set([]);
-    this.error.set(null);
-    this.loading.set(false);
+    this.sentRequests.set([]);
+    this.receivedRequests.set([]);
   }
 }

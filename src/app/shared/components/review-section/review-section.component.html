@@ -28,15 +28,6 @@
                 {{ review.rating | ratingStars }} · {{ review.createdAt | date: 'd MMM y' }}
               </p>
             </div>
-            @if (canDelete) {
-              <button
-                type="button"
-                (click)="reviewDeleted.emit(review.id)"
-                class="text-xs font-medium text-rose-700 hover:text-rose-800"
-              >
-                Supprimer
-              </button>
-            }
           </div>
           <p class="mt-2 text-sm leading-relaxed text-slate-700">{{ review.comment }}</p>
         </li>

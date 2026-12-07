@@ -1,15 +1,18 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Observable, catchError, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, tap, throwError } from 'rxjs';
 import { Skill } from '../models/skill.model';
 import { AuthService } from './auth.service';
 
-// Service HTTP responsable des opérations CRUD des compétences avec vérification des permissions
+// Service HTTP CRUD pour les compétences
 @Injectable({ providedIn: 'root' })
 export class SkillService {
-  private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
   private readonly apiUrl = 'http://localhost:3000/skills';
+
+  constructor(
+    private http: HttpClient,
+    private auth: AuthService,
+  ) {}
 
   getSkills(): Observable<Skill[]> {
     return this.http
@@ -29,60 +32,34 @@ export class SkillService {
       return throwError(() => new Error('Accès refusé : veuillez vous connecter.'));
     }
     const payload: Omit<Skill, 'id'> = { ...skill, userId: skill.userId || user.id };
-    return this.http
-      .post<Skill>(this.apiUrl, payload)
-      .pipe(catchError((err) => this.handleError('ajouter la compétence', err)));
-  }
-
-  // Vérifie dans le service que seul le propriétaire ou l'admin peut modifier la compétence
-  updateSkill(id: number, skill: Partial<Skill>): Observable<Skill> {
-    if (!this.auth.isAuthenticated()) {
-      return throwError(() => new Error('Accès refusé : veuillez vous connecter.'));
-    }
-
-    return this.getSkillById(id).pipe(
-      switchMap((existing) => {
-        if (!this.auth.canManageSkill(existing)) {
-          return throwError(
-            () => new Error('Accès refusé : vous ne pouvez modifier que vos propres compétences.'),
-          );
-        }
-        return this.http.patch<Skill>(`${this.apiUrl}/${id}`, skill);
-      }),
-      catchError((err) => this.rethrowOrHandle('mettre à jour la compétence', err)),
+    return this.http.post<Skill>(this.apiUrl, payload).pipe(
+      tap((created) => console.log('[SkillService] Compétence ajoutée :', created.title)),
+      catchError((err) => this.handleError('ajouter la compétence', err)),
     );
   }
 
-  // Mise à jour dédiée de la note moyenne après ajout/suppression d'un avis
+  updateSkill(id: number, skill: Partial<Skill>): Observable<Skill> {
+    return this.http.patch<Skill>(`${this.apiUrl}/${id}`, skill).pipe(
+      tap((updated) => console.log('[SkillService] Compétence mise à jour :', updated.title)),
+      catchError((err) => this.handleError('mettre à jour la compétence', err)),
+    );
+  }
+
+  // Mise à jour de la note moyenne après ajout d'un avis
   updateSkillRating(id: number, rating: number): Observable<Skill> {
-    if (!this.auth.isAuthenticated()) {
-      return throwError(() => new Error('Accès refusé : veuillez vous connecter.'));
-    }
     return this.http
       .patch<Skill>(`${this.apiUrl}/${id}`, { rating })
       .pipe(catchError((err) => this.handleError('mettre à jour la note', err)));
   }
 
-  // Vérifie dans le service que seul le propriétaire ou l'admin peut supprimer la compétence
   deleteSkill(id: number): Observable<void> {
-    if (!this.auth.isAuthenticated()) {
-      return throwError(() => new Error('Accès refusé : veuillez vous connecter.'));
-    }
-
-    return this.getSkillById(id).pipe(
-      switchMap((existing) => {
-        if (!this.auth.canManageSkill(existing)) {
-          return throwError(
-            () => new Error('Accès refusé : vous ne pouvez supprimer que vos propres compétences.'),
-          );
-        }
-        return this.http.delete<void>(`${this.apiUrl}/${id}`);
-      }),
-      catchError((err) => this.rethrowOrHandle('supprimer la compétence', err)),
+    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
+      tap(() => console.log('[SkillService] Compétence supprimée :', id)),
+      catchError((err) => this.handleError('supprimer la compétence', err)),
     );
   }
 
-  // Recherche plein texte via JSON Server (?q=terme) ou retour complet si terme vide
+  // Recherche plein texte via JSON Server (?q=terme)
   searchSkills(term: string): Observable<Skill[]> {
     const trimmed = term.trim();
     if (!trimmed) {
@@ -92,13 +69,6 @@ export class SkillService {
     return this.http
       .get<Skill[]>(this.apiUrl, { params })
       .pipe(catchError((err) => this.handleError('rechercher des compétences', err)));
-  }
-
-  private rethrowOrHandle(action: string, error: unknown): Observable<never> {
-    if (error instanceof Error && !(error instanceof HttpErrorResponse)) {
-      return throwError(() => error);
-    }
-    return this.handleError(action, error as HttpErrorResponse);
   }
 
   private handleError(action: string, error: HttpErrorResponse): Observable<never> {

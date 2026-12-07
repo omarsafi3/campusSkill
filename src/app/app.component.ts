@@ -1,14 +1,12 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { AuthService } from './services/auth.service';
 import { CampusStateService } from './services/campus-state.service';
 import { SessionRequestService } from './services/session-request.service';
 import { SkillService } from './services/skill.service';
 import { NavbarComponent } from './shared/components/navbar/navbar.component';
 
-// Composant racine Standalone : barre de navigation conditionnelle, toast et RouterOutlet
+// Composant racine Standalone : barre de navigation, toast global et RouterOutlet
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -17,11 +15,12 @@ import { NavbarComponent } from './shared/components/navbar/navbar.component';
   templateUrl: './app.component.html',
 })
 export class App implements OnInit {
-  private readonly skillService = inject(SkillService);
-  private readonly requestService = inject(SessionRequestService);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly auth = inject(AuthService);
-  readonly state = inject(CampusStateService);
+  constructor(
+    private skillService: SkillService,
+    private requestService: SessionRequestService,
+    public auth: AuthService,
+    public state: CampusStateService,
+  ) {}
 
   ngOnInit(): void {
     const user = this.auth.currentUser();
@@ -29,25 +28,32 @@ export class App implements OnInit {
       return;
     }
 
-    // Charge uniquement les données autorisées pour le rôle connecté
-    const requests$ =
-      user.role === 'admin'
-        ? this.requestService.getRequests()
-        : this.requestService.getMyRequests();
+    // Charge les compétences, les demandes envoyées et les demandes reçues de l'étudiant connecté
+    this.skillService.getSkills().subscribe({
+      next: (skills) => {
+        this.state.setSkills(skills);
+      },
+      error: () => {
+        // L'erreur détaillée est affichée dans la page active si JSON Server est coupé
+      },
+    });
 
-    forkJoin({
-      skills: this.skillService.getSkills(),
-      requests: requests$,
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ skills, requests }) => {
-          this.state.setSkills(skills);
-          this.state.setRequests(requests);
-        },
-        error: () => {
-          // L'erreur détaillée est affichée dans la page active si JSON Server est coupé
-        },
-      });
+    this.requestService.getMyRequests().subscribe({
+      next: (requests) => {
+        this.state.setSentRequests(requests);
+      },
+      error: () => {
+        // L'erreur détaillée est affichée dans la page active si JSON Server est coupé
+      },
+    });
+
+    this.requestService.getReceivedRequests().subscribe({
+      next: (requests) => {
+        this.state.setReceivedRequests(requests);
+      },
+      error: () => {
+        // L'erreur détaillée est affichée dans la page active si JSON Server est coupé
+      },
+    });
   }
 }

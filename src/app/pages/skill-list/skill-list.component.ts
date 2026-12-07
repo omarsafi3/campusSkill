@@ -1,8 +1,7 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Component, OnInit, signal } from '@angular/core';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { catchError, debounceTime, of, switchMap } from 'rxjs';
 import { SKILL_CATEGORIES, SKILL_LEVELS, Skill } from '../../models/skill.model';
 import { AuthService } from '../../services/auth.service';
 import { CampusStateService } from '../../services/campus-state.service';
@@ -10,49 +9,45 @@ import { SkillService } from '../../services/skill.service';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { SkillCardComponent } from '../../shared/components/skill-card/skill-card.component';
 
-// Page catalogue des compétences avec recherche RxJS et filtres par catégorie/niveau
+// Page catalogue des compétences avec recherche RxJS et filtres [(ngModel)]
 @Component({
   selector: 'app-skill-list',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, SkillCardComponent, ConfirmDialogComponent],
+  imports: [FormsModule, ReactiveFormsModule, RouterLink, SkillCardComponent, ConfirmDialogComponent],
   templateUrl: './skill-list.component.html',
 })
 export class SkillListComponent implements OnInit {
-  private readonly skillService = inject(SkillService);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly auth = inject(AuthService);
-  readonly state = inject(CampusStateService);
-
   readonly categories = SKILL_CATEGORIES;
   readonly levels = SKILL_LEVELS;
 
-  readonly searchControl = new FormControl('', { nonNullable: true });
-  readonly selectedCategory = signal<string>('ALL');
-  readonly selectedLevel = signal<string>('ALL');
+  readonly searchControl = new FormControl('');
+  selectedCategory = 'ALL';
+  selectedLevel = 'ALL';
+  skillToDelete: Skill | null = null;
+
   readonly activeSearchTerm = signal('');
   readonly searchResults = signal<Skill[] | null>(null);
-
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly skillToDelete = signal<Skill | null>(null);
+
+  constructor(
+    private skillService: SkillService,
+    private router: Router,
+    public auth: AuthService,
+    public state: CampusStateService,
+  ) {}
 
   // Combine la source (toutes les compétences ou résultats ?q=) avec les filtres locaux
-  readonly filteredSkills = computed(() => {
-    const base =
-      this.activeSearchTerm().trim().length > 0 && this.searchResults() !== null
-        ? this.searchResults()!
-        : this.state.skills();
-
-    const category = this.selectedCategory();
-    const level = this.selectedLevel();
+  get filteredSkills(): Skill[] {
+    const results = this.searchResults();
+    const base = this.activeSearchTerm() && results !== null ? results : this.state.skills();
 
     return base.filter((skill) => {
-      const matchCat = category === 'ALL' || skill.category === category;
-      const matchLevel = level === 'ALL' || skill.level === level;
+      const matchCat = this.selectedCategory === 'ALL' || skill.category === this.selectedCategory;
+      const matchLevel = this.selectedLevel === 'ALL' || skill.level === this.selectedLevel;
       return matchCat && matchLevel;
     });
-  });
+  }
 
   ngOnInit(): void {
     this.loadSkills();
@@ -62,69 +57,50 @@ export class SkillListComponent implements OnInit {
   loadSkills(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.skillService
-      .getSkills()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (skills) => {
-          this.state.setSkills(skills);
-          this.loading.set(false);
-        },
-        error: (err: Error) => {
-          this.error.set(err.message);
-          this.loading.set(false);
-        },
-      });
+    this.skillService.getSkills().subscribe({
+      next: (skills) => {
+        this.state.setSkills(skills);
+        this.loading.set(false);
+      },
+      error: (err: Error) => {
+        this.error.set(err.message);
+        this.loading.set(false);
+      },
+    });
   }
 
   private listenToSearch(): void {
     this.searchControl.valueChanges
       .pipe(
         debounceTime(300),
-        distinctUntilChanged(),
         switchMap((term) => {
-          this.activeSearchTerm.set(term);
-          if (!term.trim()) {
+          const cleanTerm = (term ?? '').trim();
+          this.activeSearchTerm.set(cleanTerm);
+          this.error.set(null);
+          if (!cleanTerm) {
             this.searchResults.set(null);
-            return this.skillService.getSkills();
+            return this.skillService.getSkills().pipe(catchError(() => of([])));
           }
           this.loading.set(true);
-          return this.skillService.searchSkills(term);
+          return this.skillService.searchSkills(cleanTerm).pipe(catchError(() => of([])));
         }),
-        takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({
-        next: (skills) => {
-          if (this.activeSearchTerm().trim()) {
-            this.searchResults.set(skills);
-          } else {
-            this.state.setSkills(skills);
-          }
-          this.loading.set(false);
-        },
-        error: (err: Error) => {
-          this.error.set(err.message);
-          this.loading.set(false);
-        },
+      .subscribe((skills) => {
+        if (this.activeSearchTerm()) {
+          this.searchResults.set(skills);
+        } else {
+          this.state.setSkills(skills);
+        }
+        this.loading.set(false);
       });
-  }
-
-  onCategoryChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedCategory.set(value);
-  }
-
-  onLevelChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedLevel.set(value);
   }
 
   resetFilters(): void {
     this.searchControl.setValue('');
     this.activeSearchTerm.set('');
     this.searchResults.set(null);
-    this.selectedCategory.set('ALL');
-    this.selectedLevel.set('ALL');
+    this.selectedCategory = 'ALL';
+    this.selectedLevel = 'ALL';
   }
 
   onViewDetails(skillId: number): void {
@@ -132,36 +108,33 @@ export class SkillListComponent implements OnInit {
   }
 
   askDelete(skill: Skill): void {
-    this.skillToDelete.set(skill);
+    this.skillToDelete = skill;
   }
 
   cancelDelete(): void {
-    this.skillToDelete.set(null);
+    this.skillToDelete = null;
   }
 
   confirmDelete(): void {
-    const target = this.skillToDelete();
+    const target = this.skillToDelete;
     if (!target) {
       return;
     }
-    this.skillToDelete.set(null);
+    this.skillToDelete = null;
 
-    this.skillService
-      .deleteSkill(target.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.state.removeSkill(target.id);
-          if (this.searchResults() !== null) {
-            this.searchResults.update((list) =>
-              list ? list.filter((s) => s.id !== target.id) : null,
-            );
-          }
-          this.state.notify(`Compétence « ${target.title} » supprimée.`);
-        },
-        error: (err: Error) => {
-          this.state.notify(err.message, 'error');
-        },
-      });
+    this.skillService.deleteSkill(target.id).subscribe({
+      next: () => {
+        this.state.removeSkill(target.id);
+        if (this.searchResults() !== null) {
+          this.searchResults.update((list) =>
+            list ? list.filter((s) => s.id !== target.id) : null,
+          );
+        }
+        this.state.notify(`Compétence « ${target.title} » supprimée.`);
+      },
+      error: (err: Error) => {
+        this.state.notify(err.message, 'error');
+      },
+    });
   }
 }

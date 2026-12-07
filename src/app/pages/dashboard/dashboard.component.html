@@ -1,13 +1,11 @@
 <section class="space-y-6">
-  <!-- En-tête adapté au rôle -->
+  <!-- En-tête -->
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">
-        {{ auth.isAdmin() ? "Tableau de bord d'administration" : 'Tableau de bord' }}
-      </h1>
+      <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Tableau de bord</h1>
       <p class="mt-1 text-sm text-slate-600">
         <span class="num font-medium text-slate-900">{{ state.pendingRequestsCount() }}</span>
-        {{ auth.isAdmin() ? 'demande(s) en attente' : 'de vos demandes en attente' }} ·
+        demande(s) reçue(s) en attente ·
         <span class="num font-medium text-slate-900">{{ state.availableSkillsCount() }}</span>
         compétence(s) disponible(s) sur
         <span class="num">{{ state.totalSkillsCount() }}</span>
@@ -15,14 +13,6 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5">
-      @if (auth.isAdmin()) {
-        <a
-          routerLink="/admin/reviews"
-          class="rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Modérer les avis
-        </a>
-      }
       <button
         type="button"
         (click)="refreshDashboard()"
@@ -51,7 +41,7 @@
       </button>
     </div>
   } @else {
-    <!-- Bandeau KPI unique séparé par filets 1px -->
+    <!-- Bandeau KPI -->
     <div
       class="grid grid-cols-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:divide-y-0 lg:grid-cols-4 lg:divide-x"
     >
@@ -72,25 +62,21 @@
       </div>
 
       <div class="p-5">
-        <p class="text-xs font-medium text-slate-600">
-          {{ auth.isAdmin() ? 'Demandes en attente' : 'Mes demandes en attente' }}
-        </p>
+        <p class="text-xs font-medium text-slate-600">Demandes reçues en attente</p>
         <p class="num mt-2 text-2xl font-semibold text-amber-700">
           {{ state.pendingRequestsCount() }}
         </p>
-        <p class="mt-1 text-xs text-slate-600">
-          {{ auth.isAdmin() ? 'À traiter par les mentors' : 'En cours de validation' }}
-        </p>
+        <p class="mt-1 text-xs text-slate-600">À traiter sur vos compétences</p>
       </div>
 
       <div class="p-5">
-        <p class="text-xs font-medium text-slate-600">
-          {{ auth.isAdmin() ? 'Demandes validées' : 'Mes séances validées' }}
-        </p>
+        <p class="text-xs font-medium text-slate-600">Mes demandes envoyées</p>
         <p class="num mt-2 text-2xl font-semibold text-[#4F46E5]">
-          {{ state.validatedRequestsCount() }}
+          {{ state.sentRequests().length }}
         </p>
-        <p class="mt-1 text-xs text-slate-600">Séances planifiées</p>
+        <p class="mt-1 text-xs text-slate-600">
+          dont {{ state.sentPendingRequestsCount() }} en attente
+        </p>
       </div>
     </div>
 
@@ -105,19 +91,19 @@
           </a>
         </div>
 
-        @if (loading() && recentSkills().length === 0) {
+        @if (loading() && recentSkills.length === 0) {
           <div class="space-y-3 p-5">
             @for (item of [1, 2, 3, 4]; track item) {
               <div class="h-11 rounded bg-slate-100"></div>
             }
           </div>
-        } @else if (recentSkills().length === 0) {
+        } @else if (recentSkills.length === 0) {
           <p class="px-5 py-8 text-center text-sm text-slate-600">
             Aucune compétence enregistrée pour le moment.
           </p>
         } @else {
           <ul class="divide-y divide-slate-100">
-            @for (skill of recentSkills(); track skill.id) {
+            @for (skill of recentSkills; track skill.id) {
               <li class="flex items-center justify-between gap-4 px-5 py-3.5">
                 <div class="min-w-0">
                   <a
@@ -147,33 +133,31 @@
         }
       </div>
 
-      <!-- Dernières demandes -->
+      <!-- Dernières demandes reçues (rôle mentor) -->
       <div class="flex flex-col rounded-lg border border-slate-200 bg-white lg:col-span-5">
         <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 class="text-base font-semibold text-slate-900">
-            {{ auth.isAdmin() ? 'Dernières demandes' : 'Mes dernières demandes' }}
-          </h2>
+          <h2 class="text-base font-semibold text-slate-900">Demandes reçues</h2>
           <a
-            [routerLink]="auth.isAdmin() ? '/admin/requests' : '/my-requests'"
+            routerLink="/received-requests"
             class="text-[13px] font-medium text-[#4F46E5] hover:underline"
           >
-            {{ auth.isAdmin() ? 'Gérer tout' : 'Voir mes demandes' }}
+            Gérer tout
           </a>
         </div>
 
-        @if (loading() && recentRequests().length === 0) {
+        @if (loading() && recentReceivedRequests.length === 0) {
           <div class="space-y-3 p-5">
             @for (item of [1, 2, 3, 4]; track item) {
               <div class="h-12 rounded bg-slate-100"></div>
             }
           </div>
-        } @else if (recentRequests().length === 0) {
+        } @else if (recentReceivedRequests.length === 0) {
           <p class="px-5 py-8 text-center text-sm text-slate-600">
-            Aucune demande de séance enregistrée.
+            Aucune demande reçue sur vos compétences pour le moment.
           </p>
         } @else {
           <ul class="divide-y divide-slate-100">
-            @for (req of recentRequests(); track req.id) {
+            @for (req of recentReceivedRequests; track req.id) {
               <li class="flex items-center justify-between gap-3 px-5 py-3.5">
                 <div class="min-w-0">
                   <p class="truncate text-sm font-medium text-slate-900">
@@ -190,7 +174,7 @@
                     <span class="num">{{ req.preferredDate | date: 'd MMM y' }}</span>
                   </p>
                 </div>
-                <app-status-badge [status]="req.status" />
+                <span [appStatusBadge]="req.status">{{ req.status }}</span>
               </li>
             }
           </ul>
@@ -202,7 +186,7 @@
     <div class="rounded-lg border border-slate-200 bg-white p-5">
       <h2 class="text-base font-semibold text-slate-900">Répartition par catégorie</h2>
       <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        @for (item of categoryBreakdown(); track item.category) {
+        @for (item of categoryBreakdown; track item.category) {
           <div class="rounded-md border border-slate-100 bg-slate-50/60 p-3">
             <div class="flex items-center justify-between text-[13px]">
               <span class="font-medium text-slate-800">{{ item.category }}</span>

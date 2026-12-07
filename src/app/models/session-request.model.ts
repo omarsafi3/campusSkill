@@ -8,10 +8,11 @@ export const REQUEST_STATUSES: readonly RequestStatus[] = [
   'Terminée',
 ];
 
-// Modèle représentant une demande de séance liée à une compétence via skillId et à l'étudiant via userId
+// Modèle représentant une demande de séance envoyée par un étudiant (userId) à un mentor (mentorId)
 export interface SessionRequest {
   id: number;
   userId: number;
+  mentorId: number;
   skillId: number;
   skillTitle: string;
   studentName: string;

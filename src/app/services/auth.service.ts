@@ -1,26 +1,25 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, map, tap, throwError } from 'rxjs';
-import { Skill } from '../models/skill.model';
-import { SessionUser, User, UserRole } from '../models/user.model';
+import { SessionUser, User } from '../models/user.model';
 import { CampusStateService } from './campus-state.service';
 
-// Service d'authentification et de contrôle des permissions (démonstration universitaire avec JSON Server)
+// Service d'authentification et de contrôle de propriété (étudiants pairs)
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly http = inject(HttpClient);
-  private readonly router = inject(Router);
-  private readonly state = inject(CampusStateService);
-
   private readonly apiUrl = 'http://localhost:3000/users';
   private readonly storageKey = 'campusskill_user';
 
-  // Signal réactif contenant l'utilisateur connecté (sans mot de passe)
+  // Signal réactif contenant l'étudiant connecté (sans mot de passe)
   readonly currentUser = signal<SessionUser | null>(this.readStoredUser());
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
-  readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
-  readonly isStudent = computed(() => this.currentUser()?.role === 'student');
+
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+    private state: CampusStateService,
+  ) {}
 
   login(email: string, password: string): Observable<SessionUser> {
     const cleanEmail = email.trim().toLowerCase();
@@ -34,17 +33,15 @@ export class AuthService {
         if (!match) {
           throw new Error('Email ou mot de passe incorrect.');
         }
-        const sessionUser: SessionUser = {
+        return {
           id: match.id,
           name: match.name,
           email: match.email,
-          role: match.role,
         };
-        return sessionUser;
       }),
       tap((sessionUser) => {
         this.currentUser.set(sessionUser);
-        this.saveStoredUser(sessionUser);
+        localStorage.setItem(this.storageKey, JSON.stringify(sessionUser));
       }),
       catchError((err) => {
         if (err instanceof Error && !(err instanceof HttpErrorResponse)) {
@@ -61,63 +58,30 @@ export class AuthService {
 
   logout(): void {
     this.currentUser.set(null);
-    this.removeStoredUser();
+    localStorage.removeItem(this.storageKey);
     this.state.clear();
     this.state.notify('Vous êtes déconnecté.', 'info');
     this.router.navigate(['/login']);
   }
 
-  hasRole(roles: readonly UserRole[]): boolean {
+  // Seul l'étudiant créateur peut modifier ou supprimer sa compétence
+  canManageSkill(skill: { userId: number }): boolean {
     const user = this.currentUser();
-    return user !== null && roles.includes(user.role);
+    return user !== null && skill.userId === user.id;
   }
 
-  // Un étudiant ne peut gérer que ses propres compétences ; l'administrateur peut tout gérer
-  canManageSkill(skill: Pick<Skill, 'userId'>): boolean {
+  // Seul le mentor propriétaire peut traiter une demande reçue
+  canManageReceivedRequest(request: { mentorId: number }): boolean {
     const user = this.currentUser();
-    if (!user) {
-      return false;
-    }
-    return user.role === 'admin' || skill.userId === user.id;
-  }
-
-  canManageRequests(): boolean {
-    return this.isAdmin();
-  }
-
-  canManageReviews(): boolean {
-    return this.isAdmin();
+    return user !== null && request.mentorId === user.id;
   }
 
   private readStoredUser(): SessionUser | null {
     try {
-      const raw = globalThis.localStorage?.getItem(this.storageKey);
-      if (!raw) {
-        return null;
-      }
-      const parsed = JSON.parse(raw) as SessionUser;
-      if (parsed && typeof parsed.id === 'number' && (parsed.role === 'student' || parsed.role === 'admin')) {
-        return parsed;
-      }
-      return null;
+      const raw = localStorage.getItem(this.storageKey);
+      return raw ? (JSON.parse(raw) as SessionUser) : null;
     } catch {
       return null;
-    }
-  }
-
-  private saveStoredUser(user: SessionUser): void {
-    try {
-      globalThis.localStorage?.setItem(this.storageKey, JSON.stringify(user));
-    } catch {
-      // Ignore si le stockage local est bloqué
-    }
-  }
-
-  private removeStoredUser(): void {
-    try {
-      globalThis.localStorage?.removeItem(this.storageKey);
-    } catch {
-      // Ignore
     }
   }
 }

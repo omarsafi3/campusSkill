@@ -6,7 +6,7 @@
         Catalogue des compétences
       </h1>
       <p class="mt-1 text-sm text-slate-600">
-        <span class="num font-medium text-slate-900">{{ filteredSkills().length }}</span>
+        <span class="num font-medium text-slate-900">{{ filteredSkills.length }}</span>
         compétence(s) affichée(s) sur
         <span class="num">{{ state.totalSkillsCount() }}</span>
       </p>
@@ -42,8 +42,7 @@
         </label>
         <select
           id="categoryFilter"
-          [value]="selectedCategory()"
-          (change)="onCategoryChange($event)"
+          [(ngModel)]="selectedCategory"
           class="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:outline-none"
         >
           <option value="ALL">Toutes les catégories</option>
@@ -59,8 +58,7 @@
         </label>
         <select
           id="levelFilter"
-          [value]="selectedLevel()"
-          (change)="onLevelChange($event)"
+          [(ngModel)]="selectedLevel"
           class="mt-1 h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#4F46E5] focus:outline-none"
         >
           <option value="ALL">Tous les niveaux</option>
@@ -84,7 +82,7 @@
         Réessayer
       </button>
     </div>
-  } @else if (loading() && filteredSkills().length === 0) {
+  } @else if (loading() && filteredSkills.length === 0) {
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       @for (item of [1, 2, 3, 4, 5, 6]; track item) {
         <div class="h-60 rounded-lg border border-slate-200 bg-white p-5">
@@ -95,7 +93,7 @@
         </div>
       }
     </div>
-  } @else if (filteredSkills().length === 0) {
+  } @else if (filteredSkills.length === 0) {
     <div class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
       <p class="text-base font-medium text-slate-900">Aucune compétence trouvée</p>
       <p class="mt-1 text-sm text-slate-600">
@@ -111,7 +109,7 @@
     </div>
   } @else {
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      @for (skill of filteredSkills(); track skill.id) {
+      @for (skill of filteredSkills; track skill.id) {
         <app-skill-card
           [skill]="skill"
           [canManage]="auth.canManageSkill(skill)"
@@ -125,9 +123,9 @@
 </section>
 
 <app-confirm-dialog
-  [open]="skillToDelete() !== null"
+  [open]="skillToDelete !== null"
   title="Supprimer cette compétence ?"
-  [message]="'La compétence « ' + (skillToDelete()?.title ?? '') + ' » sera définitivement retirée du catalogue.'"
+  [message]="'La compétence « ' + (skillToDelete?.title ?? '') + ' » sera définitivement retirée du catalogue.'"
   (confirmed)="confirmDelete()"
   (cancelled)="cancelDelete()"
 />

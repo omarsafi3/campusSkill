@@ -23,7 +23,7 @@ import { TruncatePipe } from '../../../pipes/truncate.pipe';
   templateUrl: './skill-card.component.html',
 })
 export class SkillCardComponent {
-  @Input({ required: true }) skill!: Skill;
+  @Input() skill!: Skill;
   @Input() canManage = false;
   @Input() isOwner = false;
 

@@ -25,7 +25,7 @@
       <span class="text-base font-semibold tracking-tight text-slate-900">CampusSkill</span>
     </a>
 
-    <!-- Navigation desktop adaptée au rôle -->
+    <!-- Navigation desktop pair-à-pair -->
     <nav class="hidden items-center gap-1 md:flex" aria-label="Navigation principale">
       <a
         routerLink="/dashboard"
@@ -42,92 +42,84 @@
       >
         Compétences
       </a>
-
-      @if (auth.isStudent()) {
-        <a
-          routerLink="/my-requests"
-          routerLinkActive="bg-slate-100 text-slate-900 font-medium"
-          class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-        >
-          <span>Mes demandes</span>
-          @if (state.pendingRequestsCount() > 0) {
-            <span class="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-xs font-medium text-amber-800">
-              {{ state.pendingRequestsCount() }}
-            </span>
-          }
-        </a>
-      }
-
-      @if (auth.isAdmin()) {
-        <a
-          routerLink="/admin/requests"
-          routerLinkActive="bg-slate-100 text-slate-900 font-medium"
-          class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-        >
-          <span>Demandes</span>
-          @if (state.pendingRequestsCount() > 0) {
-            <span class="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-xs font-medium text-amber-800">
-              {{ state.pendingRequestsCount() }}
-            </span>
-          }
-        </a>
-        <a
-          routerLink="/admin/reviews"
-          routerLinkActive="bg-slate-100 text-slate-900 font-medium"
-          class="rounded-md px-2.5 py-1.5 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-        >
-          Avis
-        </a>
-      }
+      <a
+        routerLink="/skills/new"
+        routerLinkActive="bg-slate-100 text-slate-900 font-medium"
+        class="rounded-md px-2.5 py-1.5 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+      >
+        Proposer
+      </a>
+      <a
+        routerLink="/my-requests"
+        routerLinkActive="bg-slate-100 text-slate-900 font-medium"
+        class="rounded-md px-2.5 py-1.5 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+      >
+        Mes demandes
+      </a>
+      <a
+        routerLink="/received-requests"
+        routerLinkActive="bg-slate-100 text-slate-900 font-medium"
+        class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+      >
+        <span>Demandes reçues</span>
+        @if (state.pendingRequestsCount() > 0) {
+          <span
+            class="num inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-xs font-medium text-amber-800"
+          >
+            {{ state.pendingRequestsCount() }}
+          </span>
+        }
+      </a>
     </nav>
 
-    <!-- Utilisateur connecté + Proposer + Déconnexion -->
+    <!-- Étudiant connecté + Changer de compte / Déconnexion -->
     <div class="flex items-center gap-2.5">
       @if (auth.currentUser(); as user) {
         <div class="hidden items-center gap-2 border-r border-slate-200 pr-2.5 lg:flex">
           <span class="max-w-36 truncate text-xs font-medium text-slate-800">{{ user.name }}</span>
           <span
-            class="rounded border px-1.5 py-0.5 text-[11px] font-medium"
-            [class]="
-              user.role === 'admin'
-                ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-            "
+            class="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800"
           >
-            {{ user.role === 'admin' ? 'Admin' : 'Étudiant' }}
+            Étudiant
           </span>
         </div>
       }
-
-      <a
-        routerLink="/skills/new"
-        (click)="closeMobileMenu()"
-        class="hidden rounded-md bg-[#4F46E5] px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-indigo-700 sm:inline-flex"
-      >
-        Proposer
-      </a>
 
       <button
         type="button"
         (click)="onLogout()"
         class="hidden rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 md:inline-flex"
       >
-        Déconnexion
+        Changer de compte / Déconnexion
       </button>
 
       <button
         type="button"
         (click)="toggleMobileMenu()"
         class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 md:hidden"
-        [attr.aria-expanded]="mobileMenuOpen()"
+        [attr.aria-expanded]="mobileMenuOpen"
         aria-label="Ouvrir le menu de navigation"
       >
-        @if (mobileMenuOpen()) {
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        @if (mobileMenuOpen) {
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            aria-hidden="true"
+          >
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         } @else {
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            aria-hidden="true"
+          >
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         }
@@ -136,20 +128,15 @@
   </div>
 
   <!-- Menu mobile -->
-  @if (mobileMenuOpen()) {
+  @if (mobileMenuOpen) {
     <nav class="border-t border-slate-200 bg-white px-4 py-3 md:hidden" aria-label="Menu mobile">
       @if (auth.currentUser(); as user) {
         <div class="mb-2 flex items-center justify-between rounded-md bg-slate-50 px-3 py-2 text-xs">
           <span class="font-medium text-slate-900">{{ user.name }}</span>
           <span
-            class="rounded border px-1.5 py-0.5 text-[11px] font-medium"
-            [class]="
-              user.role === 'admin'
-                ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-            "
+            class="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800"
           >
-            {{ user.role === 'admin' ? 'Admin' : 'Étudiant' }}
+            Étudiant
           </span>
         </div>
       }
@@ -172,60 +159,42 @@
         >
           Compétences
         </a>
-
-        @if (auth.isStudent()) {
-          <a
-            routerLink="/my-requests"
-            (click)="closeMobileMenu()"
-            routerLinkActive="bg-slate-100 text-slate-900 font-medium"
-            class="flex items-center justify-between rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            <span>Mes demandes</span>
-            @if (state.pendingRequestsCount() > 0) {
-              <span class="num rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                {{ state.pendingRequestsCount() }}
-              </span>
-            }
-          </a>
-        }
-
-        @if (auth.isAdmin()) {
-          <a
-            routerLink="/admin/requests"
-            (click)="closeMobileMenu()"
-            routerLinkActive="bg-slate-100 text-slate-900 font-medium"
-            class="flex items-center justify-between rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            <span>Demandes</span>
-            @if (state.pendingRequestsCount() > 0) {
-              <span class="num rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-                {{ state.pendingRequestsCount() }}
-              </span>
-            }
-          </a>
-          <a
-            routerLink="/admin/reviews"
-            (click)="closeMobileMenu()"
-            routerLinkActive="bg-slate-100 text-slate-900 font-medium"
-            class="rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            Modération des avis
-          </a>
-        }
-
         <a
           routerLink="/skills/new"
           (click)="closeMobileMenu()"
-          class="mt-1 rounded-md bg-[#4F46E5] px-3 py-2 text-center text-sm font-medium text-white hover:bg-indigo-700"
+          routerLinkActive="bg-slate-100 text-slate-900 font-medium"
+          class="rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
         >
-          Proposer une compétence
+          Proposer
         </a>
+        <a
+          routerLink="/my-requests"
+          (click)="closeMobileMenu()"
+          routerLinkActive="bg-slate-100 text-slate-900 font-medium"
+          class="rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+        >
+          Mes demandes
+        </a>
+        <a
+          routerLink="/received-requests"
+          (click)="closeMobileMenu()"
+          routerLinkActive="bg-slate-100 text-slate-900 font-medium"
+          class="flex items-center justify-between rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+        >
+          <span>Demandes reçues</span>
+          @if (state.pendingRequestsCount() > 0) {
+            <span class="num rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+              {{ state.pendingRequestsCount() }}
+            </span>
+          }
+        </a>
+
         <button
           type="button"
           (click)="onLogout()"
-          class="mt-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50"
+          class="mt-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50"
         >
-          Déconnexion
+          Changer de compte / Déconnexion
         </button>
       </div>
     </nav>

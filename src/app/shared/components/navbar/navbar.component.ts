@@ -1,9 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { CampusStateService } from '../../../services/campus-state.service';
 
-// Barre de navigation dynamique selon le rôle connecté (Étudiant ou Administrateur)
+// Barre de navigation étudiante avec compteur Signal des demandes reçues en attente
 @Component({
   selector: 'app-navbar',
   standalone: true,
@@ -11,16 +11,19 @@ import { CampusStateService } from '../../../services/campus-state.service';
   templateUrl: './navbar.component.html',
 })
 export class NavbarComponent {
-  readonly auth = inject(AuthService);
-  readonly state = inject(CampusStateService);
-  readonly mobileMenuOpen = signal(false);
+  mobileMenuOpen = false;
+
+  constructor(
+    public auth: AuthService,
+    public state: CampusStateService,
+  ) {}
 
   toggleMobileMenu(): void {
-    this.mobileMenuOpen.update((open) => !open);
+    this.mobileMenuOpen = !this.mobileMenuOpen;
   }
 
   closeMobileMenu(): void {
-    this.mobileMenuOpen.set(false);
+    this.mobileMenuOpen = false;
   }
 
   onLogout(): void {

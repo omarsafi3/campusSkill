@@ -1,14 +1,10 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { CampusStateService } from '../../services/campus-state.service';
-import { SessionRequestService } from '../../services/session-request.service';
-import { SkillService } from '../../services/skill.service';
 
-// Page de connexion avec formulaire réactif validé et chargement initial selon le rôle
+// Page de connexion avec formulaire réactif et boutons de connexion rapide en 1 clic
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -16,27 +12,20 @@ import { SkillService } from '../../services/skill.service';
   templateUrl: './login.component.html',
 })
 export class LoginComponent implements OnInit {
-  private readonly auth = inject(AuthService);
-  private readonly skillService = inject(SkillService);
-  private readonly requestService = inject(SessionRequestService);
-  private readonly state = inject(CampusStateService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly destroyRef = inject(DestroyRef);
-
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
   readonly loginForm = new FormGroup({
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.email],
-    }),
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.minLength(6)],
-    }),
+    email: new FormControl('', [Validators.required, Validators.email]),
+    password: new FormControl('', [Validators.required, Validators.minLength(6)]),
   });
+
+  constructor(
+    private auth: AuthService,
+    private state: CampusStateService,
+    private router: Router,
+    private route: ActivatedRoute,
+  ) {}
 
   ngOnInit(): void {
     if (this.auth.isAuthenticated()) {
@@ -44,10 +33,12 @@ export class LoginComponent implements OnInit {
     }
   }
 
-  fillDemoAccount(email: string, password: string): void {
+  // Connexion en 1 clic pour les comptes étudiants de démonstration
+  loginWithDemoAccount(email: string, password: string): void {
     this.errorMessage.set(null);
     this.loginForm.setValue({ email, password });
     this.loginForm.markAllAsTouched();
+    this.onSubmit();
   }
 
   onSubmit(): void {
@@ -58,49 +49,24 @@ export class LoginComponent implements OnInit {
 
     this.submitting.set(true);
     this.errorMessage.set(null);
-    const { email, password } = this.loginForm.getRawValue();
+    const email = this.loginForm.value.email ?? '';
+    const password = this.loginForm.value.password ?? '';
 
-    this.auth
-      .login(email, password)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (user) => {
-          const requests$ =
-            user.role === 'admin'
-              ? this.requestService.getRequests()
-              : this.requestService.getMyRequests();
-
-          forkJoin({
-            skills: this.skillService.getSkills(),
-            requests: requests$,
-          })
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-              next: ({ skills, requests }) => {
-                this.state.setSkills(skills);
-                this.state.setRequests(requests);
-                this.finishLogin(user.name);
-              },
-              error: () => {
-                this.finishLogin(user.name);
-              },
-            });
-        },
-        error: (err: Error) => {
-          this.submitting.set(false);
-          this.errorMessage.set(err.message);
-        },
-      });
-  }
-
-  private finishLogin(name: string): void {
-    this.submitting.set(false);
-    this.state.notify(`Bienvenue, ${name}.`);
-    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-    const safeTarget =
-      returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('/login')
-        ? returnUrl
-        : '/dashboard';
-    this.router.navigateByUrl(safeTarget);
+    this.auth.login(email, password).subscribe({
+      next: (user) => {
+        this.submitting.set(false);
+        this.state.notify(`Bienvenue, ${user.name}.`);
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        const safeTarget =
+          returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('/login')
+            ? returnUrl
+            : '/dashboard';
+        this.router.navigateByUrl(safeTarget);
+      },
+      error: (err: Error) => {
+        this.submitting.set(false);
+        this.errorMessage.set(err.message);
+      },
+    });
   }
 }

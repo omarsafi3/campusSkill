@@ -1,29 +1,20 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { RequestStatus, SessionRequest } from '../models/session-request.model';
 import { AuthService } from './auth.service';
 
-// Service HTTP responsable des demandes de mentorat avec contrôle d'accès par rôle
+// Service HTTP responsable des demandes de mentorat (envoyées et reçues entre pairs)
 @Injectable({ providedIn: 'root' })
 export class SessionRequestService {
-  private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
   private readonly apiUrl = 'http://localhost:3000/sessionRequests';
 
-  // Réservé à l'administrateur : un étudiant ne peut pas consulter toutes les demandes
-  getRequests(): Observable<SessionRequest[]> {
-    if (!this.auth.isAdmin()) {
-      return throwError(
-        () => new Error("Accès refusé : seul l'administrateur peut consulter toutes les demandes."),
-      );
-    }
-    return this.http
-      .get<SessionRequest[]>(this.apiUrl)
-      .pipe(catchError((err) => this.handleError('charger les demandes', err)));
-  }
+  constructor(
+    private http: HttpClient,
+    private auth: AuthService,
+  ) {}
 
-  // Retourne uniquement les demandes de l'utilisateur connecté
+  // Demandes envoyées par l'étudiant connecté
   getMyRequests(): Observable<SessionRequest[]> {
     const user = this.auth.currentUser();
     if (!user) {
@@ -32,25 +23,31 @@ export class SessionRequestService {
     const params = new HttpParams().set('userId', String(user.id));
     return this.http
       .get<SessionRequest[]>(this.apiUrl, { params })
-      .pipe(catchError((err) => this.handleError('charger vos demandes', err)));
+      .pipe(catchError((err) => this.handleError('charger vos demandes envoyées', err)));
   }
 
-  getRequestById(id: number): Observable<SessionRequest> {
+  // Demandes reçues sur les compétences du mentor connecté
+  getReceivedRequests(): Observable<SessionRequest[]> {
+    const user = this.auth.currentUser();
+    if (!user) {
+      return throwError(() => new Error('Accès refusé : veuillez vous connecter.'));
+    }
+    const params = new HttpParams().set('mentorId', String(user.id));
     return this.http
-      .get<SessionRequest>(`${this.apiUrl}/${id}`)
-      .pipe(catchError((err) => this.handleError('charger la demande', err)));
+      .get<SessionRequest[]>(this.apiUrl, { params })
+      .pipe(catchError((err) => this.handleError('charger les demandes reçues', err)));
   }
 
-  // Filtre automatiquement par userId si l'utilisateur est un étudiant
+  // Demandes de l'étudiant connecté pour cette compétence
   getRequestsBySkill(skillId: number): Observable<SessionRequest[]> {
     const user = this.auth.currentUser();
     if (!user) {
       return throwError(() => new Error('Accès refusé : veuillez vous connecter.'));
     }
-    let params = new HttpParams().set('skillId', String(skillId));
-    if (user.role === 'student') {
-      params = params.set('userId', String(user.id));
-    }
+    const params = new HttpParams()
+      .set('skillId', String(skillId))
+      .set('userId', String(user.id));
+
     return this.http
       .get<SessionRequest[]>(this.apiUrl, { params })
       .pipe(catchError((err) => this.handleError('charger les demandes de la compétence', err)));
@@ -61,34 +58,24 @@ export class SessionRequestService {
     if (!user) {
       return throwError(() => new Error('Accès refusé : veuillez vous connecter.'));
     }
+    if (request.mentorId === user.id) {
+      return throwError(
+        () => new Error('Action refusée : vous ne pouvez pas demander votre propre compétence.'),
+      );
+    }
     const payload: Omit<SessionRequest, 'id'> = { ...request, userId: user.id };
     return this.http
       .post<SessionRequest>(this.apiUrl, payload)
       .pipe(catchError((err) => this.handleError('enregistrer la demande', err)));
   }
 
-  // Modification, validation et suppression réservées à l'administrateur
-  updateRequest(id: number, request: Partial<SessionRequest>): Observable<SessionRequest> {
-    if (!this.auth.canManageRequests()) {
-      return throwError(
-        () => new Error('Accès refusé : seul un administrateur peut modifier une demande.'),
-      );
-    }
+  updateRequestStatus(id: number, status: RequestStatus): Observable<SessionRequest> {
     return this.http
-      .patch<SessionRequest>(`${this.apiUrl}/${id}`, request)
+      .patch<SessionRequest>(`${this.apiUrl}/${id}`, { status })
       .pipe(catchError((err) => this.handleError('modifier la demande', err)));
   }
 
-  updateRequestStatus(id: number, status: RequestStatus): Observable<SessionRequest> {
-    return this.updateRequest(id, { status });
-  }
-
   deleteRequest(id: number): Observable<void> {
-    if (!this.auth.canManageRequests()) {
-      return throwError(
-        () => new Error('Accès refusé : seul un administrateur peut supprimer une demande.'),
-      );
-    }
     return this.http
       .delete<void>(`${this.apiUrl}/${id}`)
       .pipe(catchError((err) => this.handleError('supprimer la demande', err)));

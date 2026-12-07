@@ -1,8 +1,8 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
-import { Review } from '../../models/review.model';
-import { RatingStarsPipe } from '../../pipes/rating-stars.pipe';
+import { Review } from '../../../models/review.model';
+import { RatingStarsPipe } from '../../../pipes/rating-stars.pipe';
 
 export interface NewReviewPayload {
   authorName: string;
@@ -10,7 +10,7 @@ export interface NewReviewPayload {
   comment: string;
 }
 
-// Composant imbriqué dans SkillDetailComponent utilisant FormsModule et [(ngModel)]
+// Composant imbriqué utilisant FormsModule et [(ngModel)] (Two-Way Data Binding)
 @Component({
   selector: 'app-review-section',
   standalone: true,
@@ -18,15 +18,12 @@ export interface NewReviewPayload {
   templateUrl: './review-section.component.html',
 })
 export class ReviewSectionComponent implements OnChanges {
-  @Input({ required: true }) skillId!: number;
   @Input() reviews: Review[] = [];
   @Input() canReview = false;
-  @Input() canDelete = false;
   @Input() defaultAuthorName = '';
   @Input() submitting = false;
 
   @Output() reviewAdded = new EventEmitter<NewReviewPayload>();
-  @Output() reviewDeleted = new EventEmitter<number>();
 
   // Champs liés en Two-Way Data Binding [(ngModel)]
   authorName = '';
